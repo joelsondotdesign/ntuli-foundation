@@ -81,42 +81,46 @@ const devConsoleAdapter: EmailAdapter = ({ payload }) => ({
 
 // ─── The two messages ────────────────────────────────────────────────────
 
-type ForgotArgs = { req?: PayloadRequest; token?: string; user?: { name?: string | null } };
+type ResetArgs = { req?: PayloadRequest; token?: string; user?: { name?: string | null } };
 
-/** Set on req.context by the Users afterChange hook when it sends an invite. */
-export type InviteContext = { invite?: boolean; invitedBy?: string };
+const resetLink = (token: string) => `${emailLinkOrigin()}/admin/reset/${encodeURIComponent(token)}`;
+const hello = (name?: string | null) => (name ? `Hello ${escapeHtml(name)},` : "Hello,");
 
-const isInvite = (req?: PayloadRequest) => Boolean((req?.context as InviteContext)?.invite);
-
-export function authEmailSubject({ req }: ForgotArgs = {}): string {
-  return isInvite(req)
-    ? "You've been given access to the Ntuli Foundation website"
-    : "Reset your Ntuli Foundation admin password";
+/** Users auth.forgotPassword.generateEmailSubject — the reset email only. */
+export function resetEmailSubject(): string {
+  return "Reset your Ntuli Foundation admin password";
 }
 
-export function authEmailHTML({ req, token, user }: ForgotArgs = {}): string {
-  const origin = emailLinkOrigin();
-  const link = `${origin}/admin/reset/${encodeURIComponent(token ?? "")}`;
-  const login = `${origin}/admin`;
-  const hello = user?.name ? `Hello ${escapeHtml(user.name)},` : "Hello,";
-
-  if (isInvite(req)) {
-    const by = (req?.context as InviteContext)?.invitedBy;
-    return layout(`
-      <p>${hello}</p>
-      <p>${by ? escapeHtml(by) : "An administrator"} has given you access to edit the Ntuli Foundation website — news, events and the archive.</p>
-      <p>To get started, choose your own password:</p>
-      ${button(link, "Choose my password")}
-      <p style="color:#6b6b6b;font-size:14px">This link works for 7 days. If it has expired, go to <a href="${login}" style="color:#c98b2d">${login}</a> and use <em>Forgot password?</em> with this email address.</p>
-    `);
-  }
-
+/** Users auth.forgotPassword.generateEmailHTML — the reset email only. */
+export function resetEmailHTML({ token, user }: ResetArgs = {}): string {
   return layout(`
-    <p>${hello}</p>
+    <p>${hello(user?.name)}</p>
     <p>Someone asked to reset the password for your Ntuli Foundation admin account.</p>
-    ${button(link, "Choose a new password")}
-    <p style="color:#6b6b6b;font-size:14px">This link works for one hour. If you didn't ask for this, ignore this email — your password hasn't changed.</p>
+    ${button(resetLink(token ?? ""), "Choose a new password")}
+    <p style="color:#5f5f5f;font-size:14px">This link works for one hour. If you didn't ask for this, ignore this email — your password hasn't changed.</p>
   `);
+}
+
+/**
+ * The invitation, sent by the Users afterChange hook. It is deliberately not
+ * routed through Payload's forgot-password operation: from 3.90 that
+ * operation reserves its rate-limit slot *outside* the caller's transaction,
+ * so from inside a create it can't see the user being created, finds nobody,
+ * and — by design, to avoid revealing which emails exist — silently sends
+ * nothing. The Admin would see "saved" and the colleague would get no email.
+ */
+export function inviteEmail({ token, name, invitedBy }: { token: string; name?: string | null; invitedBy?: string | null }) {
+  const login = `${emailLinkOrigin()}/admin`;
+  return {
+    subject: "You've been given access to the Ntuli Foundation website",
+    html: layout(`
+      <p>${hello(name)}</p>
+      <p>${invitedBy ? escapeHtml(invitedBy) : "An administrator"} has given you access to edit the Ntuli Foundation website — news, events and the archive.</p>
+      <p>To get started, choose your own password:</p>
+      ${button(resetLink(token), "Choose my password")}
+      <p style="color:#5f5f5f;font-size:14px">This link works for 7 days. If it has expired, go to <a href="${login}" style="color:#9a6512">${login}</a> and use <em>Forgot password?</em> with this email address.</p>
+    `),
+  };
 }
 
 function layout(body: string): string {
@@ -129,7 +133,7 @@ ${body}
 
 function button(href: string, label: string): string {
   return `<p style="margin:28px 0"><a href="${href}" style="display:inline-block;background:#1e2126;color:#fbf8f1;text-decoration:none;padding:12px 22px;border-radius:999px">${label}</a></p>
-<p style="color:#6b6b6b;font-size:13px;word-break:break-all">Or paste this into your browser: ${href}</p>`;
+<p style="color:#5f5f5f;font-size:13px;word-break:break-all">Or paste this into your browser: ${href}</p>`;
 }
 
 function escapeHtml(s: string): string {

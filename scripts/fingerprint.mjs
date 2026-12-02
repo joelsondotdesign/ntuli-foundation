@@ -19,18 +19,25 @@ import { createHash } from "node:crypto";
  * far worse trade than normalising here.
  *
  * ---------------------------------------------------------------------------
- * BASELINE — as of Task 2b (Footer social links corrected: Facebook and
- * LinkedIn removed, X and Instagram handles corrected, YouTube added).
- * This is the contract Task 11 checks against. If a task changes page content
- * on purpose, update these and say so; if they move unexpectedly, that is a
- * regression in visible markup.
+ * BASELINE — as of the Payload 3.94 / Next 16.4.6 upgrade.
+ * This is the contract later tasks check against. If a task changes page
+ * content on purpose, update these and say so; if they move unexpectedly,
+ * that is a regression in visible markup.
  *
- *   /             0715b85f0f6ce6438ce9a1af4d716e4f66e43d889583913951f7ef6e1c5231b3
- *   /what-we-do   1f716c6251d2af46132f4cbc0509fe660b40315d12bbcdcc6feffe0eeb20e57d
- *   /our-team     bbbf155808de81b8efdc5130973e1506705e85a87592c921ca0418498959188d
- *   /studio       9f36880aa5001cd6027de62e6b11f517ab3b97da828e2730e75a1138db92ce38
- *   /news         c42b737ad0dbd5a4d21eec0b7aed94cbd95ffb82977813c09366cdc44ec9c74a
- *   /archive      6cb61257d84f911acb001e016c3a85cb05fc4cc9f63a021a9acef1ab48af3b6f
+ *   /             cc50c681a0f4b2e051af989277f8e0a195362996a88d7d930b64ae4e23fdbbf0
+ *   /what-we-do   51ab4413525508cdf590d407edf7422f4c6579fcc4b74a7de0c20162c316a1cb
+ *   /our-team     15ff140d77579557e9cdc8bf0236fedd48693a19868a37e836798a4bfe04ce55
+ *   /studio       fe00fa84981e64eb2182125c62aacfe061974ab10e3d96298d7a608421e62f54
+ *   /news         eb8ce599f3472a5fddd7ae286d30b85e70d72a768d04d853ce70e440e186c05c
+ *   /archive      385fa538ff445cf851dab3640c94a02ec2d495ef17f1c54c42218f9c14d53c0b
+ *
+ * Why these moved from the Task 2b baseline (0715b85f…, 1f716c62…, bbbf1558…,
+ * 9f36880a…, c42b737a…, 6cb61257…) with no page source changed: Next 16.4
+ * emits the two Typekit <link rel="preconnect"> tags later in <head> (after
+ * <title>/<meta>, still before the Typekit stylesheet, and after the Typekit
+ * preload Next already hoists to the top — so no loading effect). Verified by
+ * building the pre-upgrade commit side by side: with those two tags excluded,
+ * normalised markup is identical on all six routes.
  *
  * Scope caveat: this hashes rendered markup plus the two hand-authored inline
  * scripts (THEME_SCRIPT and the JSON-LD). It does NOT guard the RSC payload, so
@@ -69,10 +76,18 @@ function normalise(html) {
   //        is where the random per-build `"b":"<id>"` lives)
   //    The remaining 2 are hand-authored and kept: THEME_SCRIPT and the JSON-LD
   //    block. Anything hand-authored added later is guarded by default.
+  //
+  //    Next 16.4 added a third generated signature: an inline Turbopack
+  //    runtime bootstrap, `<script id="_R_">(globalThis["TURBOPACK"] ||= [])
+  //    .push({"otherChunks":["static/chunks/<hash>.js", …]})`. Its chunk
+  //    names are content-hashed but carry no /_next/ prefix, so step 2 below
+  //    can't normalise them — left in, it would tie the fingerprint to the
+  //    build rather than to the markup.
   out = out.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (match, attrs, body) => {
     const isNextChunk = /\bsrc\s*=\s*["'][^"']*\/_next\//i.test(attrs);
     const isFlightPayload = /self\.__next_f/.test(body);
-    return isNextChunk || isFlightPayload ? "" : match;
+    const isTurbopackRuntime = /globalThis\[["']TURBOPACK["']\]/.test(body);
+    return isNextChunk || isFlightPayload || isTurbopackRuntime ? "" : match;
   });
 
   // 2. Content-hashed asset URLs, e.g.

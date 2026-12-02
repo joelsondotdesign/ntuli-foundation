@@ -19,18 +19,18 @@
     "check:generated": "node scripts/check-generated.mjs"
   },
   "dependencies": {
-    "@payloadcms/db-postgres": "3.86.0",
-    "@payloadcms/email-nodemailer": "3.86.0",
-    "@payloadcms/next": "3.86.0",
-    "@payloadcms/richtext-lexical": "3.86.0",
-    "@payloadcms/storage-vercel-blob": "3.86.0",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/storage-vercel-blob": "3.94.2",
     "graphql": "^16.14.2",
     "gsap": "^3.12.5",
-    "next": "^16.2.12",
-    "payload": "3.86.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "sharp": "^0.35.3"
+    "next": "^16.4.6",
+    "payload": "3.94.2",
+    "react": "~19.2.9",
+    "react-dom": "~19.2.9",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -40,6 +40,8 @@
   },
   "overrides": {
     "postcss": "^8.5.25",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.6",
+    "nanoid@3": "^3.3.18",
+    "source-map-js": "^1.2.4"
   }
 }

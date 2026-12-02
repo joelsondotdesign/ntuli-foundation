@@ -1,11 +1,6 @@
 import crypto from "node:crypto";
 import type { Access, CollectionConfig } from "payload";
-import {
-  INVITE_TTL_MS,
-  authEmailHTML,
-  authEmailSubject,
-  type InviteContext,
-} from "../lib/email";
+import { INVITE_TTL_MS, inviteEmail, resetEmailHTML, resetEmailSubject } from "../lib/email";
 
 export const isAdmin: Access = ({ req: { user } }) => user?.role === "admin";
 
@@ -21,11 +16,11 @@ export const Users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 8,
     maxLoginAttempts: 5,
     lockTime: 10 * 60 * 1000,
-    // Both the invitation and the reset go through Payload's forgot-password
-    // machinery; the Users afterChange hook flags an invite on req.context.
+    // The reset email only. Invitations are issued by the afterChange hook
+    // below — see inviteEmail() for why they can't share this path.
     forgotPassword: {
-      generateEmailHTML: authEmailHTML,
-      generateEmailSubject: authEmailSubject,
+      generateEmailHTML: resetEmailHTML,
+      generateEmailSubject: resetEmailSubject,
     },
   },
   admin: {
@@ -54,19 +49,25 @@ export const Users: CollectionConfig = {
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation !== "create" || !req.user) return doc;
-        // Runs inside the create's transaction: if the email can't be sent,
-        // the whole create rolls back and the Admin sees the error, rather
-        // than ending up with an account nobody can get into.
-        await req.payload.forgotPassword({
+        // Issue the same kind of token Payload's reset flow checks (a random
+        // hex string plus an expiry), on the new user, inside this create's
+        // transaction — so /admin/reset/<token> accepts it like any reset.
+        const token = crypto.randomBytes(20).toString("hex");
+        await req.payload.update({
           collection: "users",
-          data: { email: doc.email },
-          expiration: INVITE_TTL_MS,
+          id: doc.id,
+          data: {
+            resetPasswordToken: token,
+            resetPasswordExpiration: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
+          },
+          depth: 0,
           req,
-          context: { invite: true, invitedBy: req.user.name } satisfies InviteContext,
         });
-        // createLocalReq merged the flag into this shared req.context; clear
-        // it so nothing later in the request mistakes itself for an invite.
-        delete (req.context as InviteContext).invite;
+        // Not caught on purpose: if the email can't be sent, the whole create
+        // rolls back and the Admin sees the error, rather than ending up with
+        // an account nobody can get into.
+        const { subject, html } = inviteEmail({ token, name: doc.name, invitedBy: req.user.name });
+        await req.payload.sendEmail({ to: doc.email, subject, html });
         return doc;
       },
     ],
