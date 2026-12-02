@@ -56,6 +56,8 @@ export default function Footer({ settings }: { settings: Partial<SiteSetting> })
   const hasPhone = !isBlank(phone);
   const addressLines = [addressLine1, addressLine2].filter((l): l is string => !isBlank(l));
   const emailTrim = email?.trim() ?? "";
+  const phoneTrim = phone?.trim() ?? "";
+  const newsletterTrim = newsletterLabel?.trim() ?? "";
 
   return (
     <footer className="footer">
@@ -79,7 +81,7 @@ export default function Footer({ settings }: { settings: Partial<SiteSetting> })
               <div className="k">Contact</div>
               <ul>
                 {hasEmail && <li><a href={`mailto:${emailTrim}`}>{emailTrim}</a></li>}
-                {hasPhone && <li><a href={telHref(phone!)}>{phone!.trim()}</a></li>}
+                {hasPhone && <li><a href={telHref(phoneTrim)}>{phoneTrim}</a></li>}
               </ul>
             </div>
           )}
@@ -96,7 +98,7 @@ export default function Footer({ settings }: { settings: Partial<SiteSetting> })
           {(!isBlank(newsletterLabel) || hasEmail) && (
             <div>
               <div className="k">Newsletter</div>
-              {!isBlank(newsletterLabel) && <ul><li>{newsletterLabel!.trim()}</li></ul>}
+              {!isBlank(newsletterLabel) && <ul><li>{newsletterTrim}</li></ul>}
               {hasEmail && (
                 <a className="subscribe" href={`mailto:${emailTrim}?subject=Subscribe`}>
                   Subscribe <span aria-hidden="true">→</span>

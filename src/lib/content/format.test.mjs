@@ -83,3 +83,14 @@ test("section visibility: events default off and auto-hide, news default on", ()
   assert.equal(showNewsSection(true, 0), false);
   assert.equal(showNewsSection(false, 3), false);
 });
+
+test("visibleSocials labels all five networks with the full accessible name, in order", () => {
+  const all = { x: "a", instagram: "b", youtube: "c", facebook: "d", linkedin: "e" };
+  assert.deepEqual(visibleSocials(all).map((s) => s.label), [
+    "The Ntuli Foundation on X",
+    "The Ntuli Foundation on Instagram",
+    "The Ntuli Foundation on YouTube",
+    "The Ntuli Foundation on Facebook",
+    "The Ntuli Foundation on LinkedIn",
+  ]);
+});

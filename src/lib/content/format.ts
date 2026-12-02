@@ -57,9 +57,9 @@ type SocialKey = "x" | "instagram" | "youtube" | "facebook" | "linkedin";
 
 const SOCIALS: Array<{ key: SocialKey; label: string }> = [
   { key: "x", label: "The Ntuli Foundation on X" },
-  { key: "instagram", label: "Instagram" },
-  { key: "youtube", label: "YouTube" },
-  { key: "facebook", label: "Facebook" },
+  { key: "instagram", label: "The Ntuli Foundation on Instagram" },
+  { key: "youtube", label: "The Ntuli Foundation on YouTube" },
+  { key: "facebook", label: "The Ntuli Foundation on Facebook" },
   { key: "linkedin", label: "The Ntuli Foundation on LinkedIn" },
 ];
 
