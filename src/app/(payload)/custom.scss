@@ -1,20 +1,25 @@
-/* Admin-only branding.
+/* Theme for Payload's own admin UI — light only (admin.theme: "light").
 
-   This file must NOT import `main.css` — that rule exists so the site's
-   *layout* CSS cannot leak into the admin, and it still holds.
+   This file must NOT import `main.css`: the site's *layout* CSS must not leak
+   into the admin. Our own components (dashboard, sidebar, preview card) are
+   styled by Tailwind in src/components/admin/admin.css; this file restyles the
+   screens and fields that stay Payload's, so the two read as one product.
 
-   The faces below are the same self-hosted Alegreya Sans woff2 files the site
-   already ships in `public/assets/fonts/`, declared here rather than pulled in
-   via `@import url("/assets/css/fonts.css")`: Sass rewrites that to a bare
-   `@import "..."`, which Turbopack then tries to resolve as a module and the
-   build fails outright (verified). @font-face is not layout — no selectors, no
-   colours, no geometry — so re-declaring it carries none of the leak risk the
-   main.css rule guards against.
+   Everything here is unlayered, so it beats Payload's `@layer payload-default`
+   without needing !important or high specificity.
 
-   Deliberately NOT the Typekit kit the site uses for freight-sans-pro: that
-   would tie a login screen to an external account and a third-party request.
-   Only the upright weights the admin chrome actually uses; the site's italics
-   are not needed here. */
+   Contrast: every text colour below is checked against WCAG 2.2 AA. Payload
+   draws help text, placeholders and descriptions from --theme-elevation-400
+   (88 uses), so that step is 4.74:1 even on its tinted panels; icon greys
+   (300/350) are decorative. Form-control edges get their own 3.5:1 colour
+   (WCAG 1.4.11) rather than darkening the shared border step, which would
+   make every divider heavy.
+
+   Fonts: FreightSans from the site's Adobe Fonts kit (loaded by
+   src/components/admin/Providers.tsx), falling back to the self-hosted
+   Alegreya Sans declared below. Sass can't @import the site's fonts.css
+   (Turbopack then resolves it as a module and the build fails), so the
+   faces are re-declared; @font-face carries no layout, so no leak risk. */
 
 @font-face {
   font-family: "Alegreya Sans";
@@ -71,36 +76,293 @@
 }
 
 :root {
-  /* Same stack main.css declares. `freight-sans-pro` is kept first for parity
-     with the site, but it is never loaded here, so the admin actually renders
-     in Alegreya Sans — the site's own offline fallback. */
-  --font-body: "freight-sans-pro", "Alegreya Sans", "Segoe UI", sans-serif;
+  --font-body: "freight-sans-pro", "Alegreya Sans", system-ui, sans-serif;
+  --theme-baseline-body-size: 15px;
+
+  /* The warm-grey ramp every Payload colour derives from. */
+  --color-base-0: #ffffff;
+  --color-base-50: #f7f5f0;
+  --color-base-100: #efece5;
+  --color-base-150: #e4e0d8;
+  --color-base-200: #d8d4cb;
+  --color-base-250: #ccc7bd;
+  --color-base-300: #a8a49b;
+  --color-base-350: #8f8b83;
+  --color-base-400: #66686a;
+  --color-base-450: #5e6064;
+  --color-base-500: #55575b;
+  --color-base-550: #4b4d51;
+  --color-base-600: #424448;
+  --color-base-650: #393b3f;
+  --color-base-700: #313337;
+  --color-base-750: #2a2c30;
+  --color-base-800: #1e2126;
+  --color-base-850: #191b1f;
+  --color-base-900: #141619;
+  --color-base-950: #101114;
+  --color-base-1000: #0b0c0e;
+
+  --theme-bg: #fcfbf8;
+  --theme-input-bg: #ffffff;
+  --theme-text: #1e2126;
+  --theme-border-color: rgb(30 33 38 / 0.1);
+
+  /* "On the site" green, shared with the dashboard's badges. */
+  --theme-success-50: #f1f7f3;
+  --theme-success-100: #e9f2ec;
+  --theme-success-150: #d5e6dc;
+  --theme-success-250: #a9cbb7;
+  --theme-success-500: #3f8462;
+  --theme-success-600: #2f6b4f;
+  --theme-success-650: #2a5f46;
+  --theme-success-750: #1f4735;
+
+  --style-radius-s: 6px;
+  --style-radius-m: 8px;
+  --style-radius-l: 12px;
+
+  /* Focus: ochre that passes 3:1 as a ring (4.95:1 on white). */
+  --accessibility-outline: 2px solid #9a6512;
+  --accessibility-outline-offset: 2px;
 
   --ntuli-ochre: #c98b2d;
-  --theme-success-500: #c98b2d;
-  --theme-elevation-1000: #1e2126;
+  --ntuli-ochre-ink: #9a6512;
+  --ntuli-edge: #878985;
 }
 
-.template-minimal__wrap {
-  --theme-bg: #fbf8f1;
+/* Links that are plainly links (the login screen's "Forgot password?",
+   "Back to login") take the site's ochre — the AA-passing ink of it. */
+.template-minimal a:not(.btn) {
+  color: var(--ntuli-ochre-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgb(154 101 18 / 0.35);
+}
+.template-minimal a:not(.btn):hover {
+  text-decoration-color: currentColor;
 }
 
-/* Ochre the way main.css actually uses it — an accent on links and interactive
-   states (cf. `.footer .social a:hover`, `a.news-row:hover h3`), never on
-   primary buttons. The site's own primary buttons are dark (`.btn-dark`), so
-   Payload's dark Login button is already on-brand and is left alone.
-
-   These are selectors rather than token overrides because Payload has no
-   link-colour token: the "Forgot password?" anchor carries no class and simply
-   inherits `--theme-elevation-800`, which is a general grey-ramp step used
-   throughout the admin — repainting it would tint far more than links. Input
-   focus is the same story (`--theme-elevation-400`). Two narrow rules that
-   demonstrably land beat two token overrides that would bleed. */
-.login__form a {
-  color: var(--ntuli-ochre);
-  text-decoration-color: var(--ntuli-ochre);
+/* ── Type size ─────────────────────────────────────────────────────────────
+   Payload hardcodes html at 13px and derives spacing from
+   --base = (20 / 13) * 1rem. FreightSans has a small x-height, so 13px read
+   like 11px. Raising both together grows the text to 15px while --base stays
+   exactly 20px, so Payload's spacing grid is unchanged. */
+:root {
+  --base-body-size: 15;
+}
+html {
+  font-size: 15px;
+  line-height: 22px;
+  /* FreightSans defaults to old-style figures, where 0 reads as "o".
+     Lining figures everywhere in the admin — dates, counts, sizes. */
+  font-variant-numeric: lining-nums;
 }
 
-.login__form input:focus {
-  border-color: var(--ntuli-ochre);
+/* ── Form controls ─────────────────────────────────────────────────────────
+   WCAG 1.4.11: the edge that identifies a control needs 3:1. Payload draws
+   these from --theme-elevation-150 / --theme-border-color (1.27:1 and
+   ~1.2:1), found by measuring the live news form. */
+.field-type input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+.field-type textarea,
+.rs__control,
+.checkbox-input__input,
+.radio-input__styled-radio {
+  border-color: var(--ntuli-edge);
+}
+.field-type input:not([type="checkbox"], [type="radio"], [type="hidden"]):hover,
+.field-type textarea:hover,
+.rs__control:hover {
+  border-color: #5f6166;
+}
+
+/* One focus treatment everywhere: the ochre-ink ring (4.95:1), replacing
+   Payload's soft green glow (which it sets with !important). */
+.field-type input:not([type="hidden"]):focus-visible,
+.field-type textarea:focus-visible,
+.rs__control--is-focused,
+.checkbox-input:focus-within .checkbox-input__input,
+.radio-input:focus-within .radio-input__styled-radio {
+  border-color: var(--ntuli-ochre-ink) !important;
+  box-shadow: 0 0 0 1px var(--ntuli-ochre-ink) !important;
+  outline: none;
+}
+
+/* ── Field labels ──────────────────────────────────────────────────────────
+   Payload sets labels in px (13px), so they ignored the 15px base above.
+   14px medium is shadcn's label. legend.field-label is our StoryTypeField's
+   fieldset legend, which Payload's `label.field-label` rules don't reach.
+   The asterisk red is #b42318 (6.4:1) rather than Payload's lighter error red. */
+label.field-label:not(.unstyled),
+legend.field-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+legend.field-label {
+  display: flex;
+  padding-bottom: 5px;
+  color: var(--theme-elevation-800);
+}
+label.field-label:not(.unstyled) .required,
+legend.field-label .required {
+  color: #b42318;
+  margin-inline-start: 4px;
+}
+
+/* ── Sidebar shell ─────────────────────────────────────────────────────────
+   Our sidebar (src/components/admin/nav) reuses Payload's `.nav` element for
+   its grid/open/close behaviour; these rules only reskin that shell. The top
+   padding leaves room for Payload's menu button, which floats over it. */
+.ntuli-nav {
+  --nav-width: 264px;
+  background: var(--theme-bg);
+  border-right-color: rgb(30 33 38 / 0.1);
+}
+.ntuli-nav .nav__scroll {
+  padding: 0;
+}
+:root {
+  --nav-width: 264px;
+}
+
+/* ── Figures in form fields ────────────────────────────────────────────────
+   Inputs don't inherit font settings, so "146 10th Road" and phone numbers
+   were still in old-style figures. */
+input,
+textarea,
+select,
+button {
+  font-variant-numeric: lining-nums;
+}
+
+/* ── Page titles ───────────────────────────────────────────────────────────
+   Payload's 32px / 500 read thin in FreightSans; 28px semibold with tight
+   tracking matches the dashboard's "Your site". */
+.list-header__title,
+.doc-header__title {
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ── Buttons Payload draws as grey pills ──────────────────────────────────
+   ("Create New", "Bulk Upload", "Columns", "Filters", upload "Create New /
+   Choose from existing"). Re-skinned as shadcn outline buttons. Text
+   identifies them, so the edge is decorative; it uses the control colour
+   anyway for consistency with inputs. */
+.btn--style-pill {
+  --bg-color: #ffffff;
+  --hover-bg: var(--theme-elevation-50);
+  box-shadow: inset 0 0 0 1px var(--ntuli-edge);
+  border-radius: var(--style-radius-m);
+  font-weight: 500;
+}
+/* The list page's main action is the one dark button on the screen. */
+.list-create-new-doc__create-new-button.btn--style-pill {
+  --bg-color: var(--theme-elevation-800);
+  --color: #ffffff;
+  --hover-bg: #33373d;
+  --hover-color: #ffffff;
+  box-shadow: none;
+}
+.pill--style-light {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ntuli-edge);
+  border-radius: var(--style-radius-m);
+  font-weight: 500;
+}
+
+/* ── Search ────────────────────────────────────────────────────────────────
+   The whole bar is the control, so the whole bar gets the 3:1 edge. */
+.search-bar {
+  --search-bg: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ntuli-edge);
+}
+
+/* ── Tables: one card, hairline rows (shadcn's table), no zebra ─────────── */
+.collection-list .table {
+  background: #ffffff;
+  border: 1px solid rgb(30 33 38 / 0.1);
+  border-radius: var(--style-radius-l);
+  box-shadow: 0 1px 2px rgb(30 33 38 / 0.04);
+  overflow: hidden;
+}
+.collection-list .table table {
+  border-collapse: collapse;
+}
+.collection-list .table thead th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--theme-elevation-500);
+  border-bottom: 1px solid rgb(30 33 38 / 0.1);
+}
+.collection-list .table tbody tr,
+.collection-list .table tbody tr:nth-child(odd) {
+  background: transparent;
+  border-radius: 0;
+}
+.collection-list .table tbody tr + tr {
+  border-top: 1px solid rgb(30 33 38 / 0.08);
+}
+.collection-list .table tbody tr:hover {
+  background: var(--theme-elevation-50);
+}
+.collection-list .table tbody td {
+  vertical-align: middle;
+}
+/* Row titles are links; underline only on hover, like the dashboard. */
+.collection-list .table tbody td a {
+  text-decoration: none;
+  font-weight: 500;
+}
+.collection-list .table tbody td a:hover {
+  text-decoration: underline;
+}
+
+/* ── Accessibility fixes for Payload's own components (WCAG 2.2 AA) ────────
+   Found by an axe-core audit of every admin screen. Markup-level gaps (missing
+   labels and button names) can't be fixed in CSS; those are patched in
+   src/components/admin/AccessibilityPatches.tsx. */
+
+/* 1.4.3: inactive tab labels (Site settings) were dimmed with opacity .5
+   — 3.17:1. A real colour instead (7.0:1); the active tab stays ink. */
+.tabs-field__tab-button {
+  opacity: 1;
+  color: var(--theme-elevation-500);
+}
+.tabs-field__tab-button--active {
+  color: var(--theme-elevation-800);
+}
+
+/* 2.5.8 Target Size (Minimum): the list's sort arrows were 20×30 and packed
+   closer than 24px; the date field's clear button was 20×20. */
+.sort-column__button {
+  /* Was opacity .3 (~1.6:1) — the arrows are the control's only visual, so
+     they need 3:1 (1.4.11). */
+  opacity: 0.7;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-grid;
+  place-items: center;
+}
+.sort-column__buttons {
+  gap: 4px;
+}
+.date-time-picker__clear-button {
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-grid;
+  place-items: center;
+}
+
+/* 2.4.7 / 2.4.11 Focus visible: several of Payload's links and icon buttons
+   (breadcrumbs, the account avatar, the date clear button, an upload's file
+   name) remove their outline and show nothing on keyboard focus. One ochre
+   ring for anything that doesn't style its own focus. `:where()` keeps this
+   at zero specificity, so components with their own treatment (form inputs,
+   above) keep it. */
+:where(a, button, [role="button"], [role="tab"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--ntuli-ochre-ink);
+  outline-offset: 2px;
 }

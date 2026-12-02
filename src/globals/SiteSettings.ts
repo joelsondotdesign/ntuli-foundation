@@ -3,7 +3,7 @@ import type { GlobalConfig } from "payload";
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   label: "Site settings",
-  admin: { group: "Settings" },
+  admin: { group: "Settings", hideAPIURL: true },
   access: {
     read: () => true,
     update: ({ req: { user } }) => Boolean(user),
@@ -17,8 +17,8 @@ export const SiteSettings: GlobalConfig = {
           fields: [
             { name: "email", type: "email", required: true },
             { name: "phone", type: "text", required: true, admin: { description: "As you want it shown, e.g. +27 83 459 3423" } },
-            { name: "addressLine1", type: "text", required: true, admin: { description: "e.g. 146 10th Road, Kew" } },
-            { name: "addressLine2", type: "text", required: true, admin: { description: "e.g. Johannesburg, South Africa" } },
+            { name: "addressLine1", type: "text", label: "Address, first line", required: true, admin: { description: "e.g. 146 10th Road, Kew" } },
+            { name: "addressLine2", type: "text", label: "Address, second line", required: true, admin: { description: "e.g. Johannesburg, South Africa" } },
           ],
         },
         {

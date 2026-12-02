@@ -35,7 +35,8 @@ export const News: CollectionConfig = {
   labels: { singular: "News item", plural: "News" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "date", "category", "_status"],
+    hideAPIURL: true,
+    defaultColumns: ["title", "date", "category", "listStatus"],
     description: "Books, exhibitions, opinions and announcements. The newest published item is featured on the News page, and the newest three appear on the home page.",
     group: "Content",
   },
@@ -97,12 +98,19 @@ export const News: CollectionConfig = {
   fields: [
     { name: "title", type: "text", required: true },
     {
+      // Sidebar: the card exactly as it will appear in "From the threshold".
+      name: "homePreview",
+      type: "ui",
+      admin: { position: "sidebar", components: { Field: "/src/components/admin/NewsPreview.tsx#default" } },
+    },
+    {
       name: "date",
       type: "date",
       required: true,
       admin: {
-        description: "Shown on the card, and used to order the list.",
-        date: { pickerAppearance: "dayOnly", displayFormat: "d MMM yyyy" },
+        position: "sidebar",
+        description: "Orders the list. Shown on the card.",
+        date: { pickerAppearance: "dayOnly", displayFormat: "d MMMM yyyy" },
       },
     },
     {
@@ -116,14 +124,14 @@ export const News: CollectionConfig = {
         { label: "Interview", value: "interview" },
         { label: "Announcement", value: "announcement" },
       ],
-      admin: { description: "Shown as the small label on the card." },
+      admin: { position: "sidebar", description: "The small label on the card." },
     },
     {
       name: "image",
       type: "upload",
       relationTo: "media",
       required: true,
-      admin: { description: "The thumbnail. Landscape images work best." },
+      admin: { position: "sidebar", description: "Landscape images work best." },
     },
     {
       name: "summary",
@@ -141,11 +149,13 @@ export const News: CollectionConfig = {
         { label: "A link to an article elsewhere", value: "link" },
         { label: "An article on this site", value: "article" },
       ],
-      admin: { description: "Choose 'elsewhere' for press coverage. Choose 'on this site' to write it yourself." },
+      label: "This story is…",
+      admin: { components: { Field: "/src/components/admin/StoryTypeField.tsx#default" } },
     },
     {
       name: "linkUrl",
       type: "text",
+      label: "Web address of the article",
       // Deliberate and inert: `required` does not fire while the field is
       // hidden by the condition below, so the custom validate is what actually
       // enforces this. Kept only for the asterisk it puts next to the label.
@@ -168,6 +178,7 @@ export const News: CollectionConfig = {
     {
       name: "slug",
       type: "text",
+      label: "Page address",
       unique: true,
       index: true,
       admin: {
@@ -204,6 +215,7 @@ export const News: CollectionConfig = {
     {
       name: "body",
       type: "richText",
+      label: "Article",
       admin: {
         condition: (_, siblingData) => siblingData?.storyType === "article",
         description: "The article itself.",
@@ -212,10 +224,19 @@ export const News: CollectionConfig = {
     {
       name: "alsoInArchive",
       type: "checkbox",
+      label: "Also list in the Archive",
       defaultValue: false,
       admin: {
-        description: "Also list this in the Archive. Use for writing that belongs in the permanent record, not for press mentions.",
+        position: "sidebar",
+        description: "One story, shown in both places. For writing that belongs in the permanent record, not press mentions.",
       },
+    },
+    {
+      // List column only: "On the site" / "Draft" badges. Stores nothing.
+      name: "listStatus",
+      type: "ui",
+      label: "Status",
+      admin: { components: { Cell: "/src/components/admin/StatusCell.tsx#default" } },
     },
   ],
 };

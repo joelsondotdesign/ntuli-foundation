@@ -2,6 +2,8 @@ import { withPayload } from "@payloadcms/next/withPayload";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Development-only badge; moved off the admin sidebar's account row.
+  devIndicators: { position: "bottom-right" },
   async redirects() {
     return [
       { source: "/index.html", destination: "/", permanent: true },

@@ -18,11 +18,19 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default buildConfig({
   admin: {
     user: "users",
+    // Light only (decided 2026-12-02): one palette to design and audit.
+    theme: "light",
     meta: {
       titleSuffix: " · Ntuli Foundation",
       icons: [{ url: "/assets/img/favicon.png" }],
     },
     components: {
+      providers: ["/src/components/admin/Providers.tsx#default"],
+      Nav: "/src/components/admin/nav/Nav.tsx#default",
+      beforeLogin: ["/src/components/admin/LoginIntro.tsx#default"],
+      views: {
+        dashboard: { Component: "/src/components/admin/dashboard/Dashboard.tsx#default" },
+      },
       graphics: {
         Logo: "/src/components/admin/Logo.tsx#default",
         Icon: "/src/components/admin/Icon.tsx#default",

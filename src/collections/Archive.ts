@@ -7,7 +7,8 @@ export const Archive: CollectionConfig = {
   labels: { singular: "Archive entry", plural: "Archive" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "type", "creditLine", "_status"],
+    hideAPIURL: true,
+    defaultColumns: ["title", "type", "creditLine", "listStatus"],
     description: "Films, lectures, essays and published writing. Videos and writing are filtered separately on the site.",
     group: "Content",
   },
@@ -99,6 +100,13 @@ export const Archive: CollectionConfig = {
       name: "thumbnailUrl",
       type: "text",
       admin: { readOnly: true, hidden: true },
+    },
+    {
+      // List column only: "On the site" / "Draft" badges. Stores nothing.
+      name: "listStatus",
+      type: "ui",
+      label: "Status",
+      admin: { components: { Cell: "/src/components/admin/StatusCell.tsx#default" } },
     },
   ],
   hooks: {

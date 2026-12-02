@@ -1,0 +1,116 @@
+/*
+ * Tailwind + shadcn for the admin's own components — and nothing else.
+ *
+ * Three fences keep it from touching Payload's UI or the public site:
+ *
+ *  1. No global preflight. Tailwind's reset would restyle every button, heading
+ *     and list in Payload's admin. A scoped equivalent lives under `.ntuli-ui`
+ *     below, and every component we render puts that class on its root.
+ *  2. A `tw:` prefix on every utility. Payload has its own `.table`, `.btn`,
+ *     `.pill` classes; unprefixed, Tailwind's `table` utility alone would set
+ *     `display: table` on Payload's list wrapper the first time the word
+ *     appeared anywhere we scan.
+ *  3. Scanning is limited to src/components/admin, so utilities are only
+ *     generated for classes we actually wrote.
+ *
+ * Layer order puts Payload's `payload-default` layer first, so our utilities
+ * win on our own elements regardless of which stylesheet loads first.
+ * The Payload *theme* (colours, type, radii for Payload's own UI) is not here
+ * — it's in src/app/(payload)/custom.scss.
+ */
+@layer payload-default, theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+
+/*
+ * Tokens. Named for the Foundation's world; every text pairing checked to
+ * WCAG AA (ratios against white). The shadcn semantic names (primary, muted,
+ * input, ring…) repeat those values as literals so stock shadcn components
+ * pick them up — literals rather than var() so the `tw` prefix can't break
+ * the reference.
+ */
+@theme {
+  --font-sans: "freight-sans-pro", "Alegreya Sans", system-ui, sans-serif;
+
+  --color-paper: #fcfbf8;      /* canvas and sidebar: the studio's off-white */
+  --color-sheet: #ffffff;      /* raised: cards, popovers */
+  --color-well: #f7f5f0;       /* recessed: hover rows, segmented tracks */
+  --color-ink: #1e2126;        /* primary text and buttons — 16.1:1 */
+  --color-ink-2: #4a4d52;      /* secondary text — 8.5:1 */
+  --color-ink-3: #5f6166;      /* metadata and help — 6.2:1 */
+  --color-rule: rgb(30 33 38 / 0.1);   /* decorative edges only */
+  --color-rule-2: rgb(30 33 38 / 0.16);
+  --color-edge: #878985;       /* form-control edges — 3.5:1 (WCAG 1.4.11) */
+  --color-ochre: #c98b2d;      /* brand ochre — decoration only (2.9:1) */
+  --color-ochre-ink: #9a6512;  /* ochre that may carry text and focus — 4.95:1 */
+  --color-ochre-tint: #f8efe0;
+  --color-live: #2f6b4f;       /* "on the site" — 6.3:1 */
+  --color-live-tint: #e9f2ec;
+  --color-stone-tint: #f1efea;
+
+  --color-background: #fcfbf8;
+  --color-foreground: #1e2126;
+  --color-card: #ffffff;
+  --color-card-foreground: #1e2126;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1e2126;
+  --color-primary: #1e2126;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f7f5f0;
+  --color-secondary-foreground: #1e2126;
+  --color-muted: #f1efea;
+  --color-muted-foreground: #5f6166;
+  --color-accent: #f7f5f0;
+  --color-accent-foreground: #1e2126;
+  --color-destructive: #b42318;
+  --color-border: rgb(30 33 38 / 0.1);
+  --color-input: #878985;
+  --color-ring: #9a6512;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
+/* Scoped preflight: only inside our components. */
+@layer base {
+  .ntuli-ui {
+    font-family: var(--tw-font-sans);
+    font-variant-numeric: lining-nums;
+    color: var(--tw-color-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* The root gets the border defaults only — not the margin reset, or it
+     would cancel the spacing Payload gives each field it lays out. */
+  :where(.ntuli-ui) {
+    box-sizing: border-box;
+    border: 0 solid;
+    border-color: var(--tw-color-border);
+  }
+  .ntuli-ui :where(*, ::before, ::after) {
+    box-sizing: border-box;
+    border: 0 solid;
+    /* shadcn assumes this global rule; scoped here instead. Decorative
+       (1.2:1) — controls opt into the 3.5:1 edge with tw:border-input. */
+    border-color: var(--tw-color-border);
+    margin: 0;
+    padding: 0;
+  }
+  .ntuli-ui :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+  }
+  .ntuli-ui :where(button) { cursor: pointer; }
+  .ntuli-ui :where(a) { color: inherit; text-decoration: inherit; }
+  .ntuli-ui :where(ol, ul) { list-style: none; }
+  .ntuli-ui :where(img, svg) { display: block; max-width: 100%; }
+  .ntuli-ui :where(h1, h2, h3, h4, p) { font-size: inherit; font-weight: inherit; line-height: inherit; }
+  .ntuli-ui :where(:focus-visible) {
+    outline: 2px solid var(--tw-color-ochre-ink);
+    outline-offset: 2px;
+  }
+}

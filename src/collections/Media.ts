@@ -2,7 +2,10 @@ import type { CollectionConfig } from "payload";
 
 export const Media: CollectionConfig = {
   slug: "media",
+  labels: { singular: "Image or PDF", plural: "Images & PDFs" },
   admin: {
+    hideAPIURL: true,
+    defaultColumns: ["filename", "alt", "updatedAt"],
     group: "Settings",
     description: "Images and PDFs. Uploads are resized automatically — you do not need to prepare them first.",
   },
@@ -51,6 +54,7 @@ export const Media: CollectionConfig = {
     {
       name: "alt",
       type: "text",
+      label: "Description (alt text)",
       required: true,
       admin: {
         description:

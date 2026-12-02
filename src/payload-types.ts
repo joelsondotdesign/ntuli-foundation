@@ -221,24 +221,21 @@ export interface News {
   id: number;
   title: string;
   /**
-   * Shown on the card, and used to order the list.
+   * Orders the list. Shown on the card.
    */
   date: string;
   /**
-   * Shown as the small label on the card.
+   * The small label on the card.
    */
   category: 'book' | 'exhibition' | 'opinion' | 'interview' | 'announcement';
   /**
-   * The thumbnail. Landscape images work best.
+   * Landscape images work best.
    */
   image: number | Media;
   /**
    * One or two sentences. Shown on the featured card and used as the page description in search results.
    */
   summary: string;
-  /**
-   * Choose 'elsewhere' for press coverage. Choose 'on this site' to write it yourself.
-   */
   storyType: 'link' | 'article';
   /**
    * Paste the full web address of the article, including https://
@@ -267,7 +264,7 @@ export interface News {
     [k: string]: unknown;
   } | null;
   /**
-   * Also list this in the Archive. Use for writing that belongs in the permanent record, not for press mentions.
+   * One story, shown in both places. For writing that belongs in the permanent record, not press mentions.
    */
   alsoInArchive?: boolean | null;
   updatedAt: string;

@@ -5,7 +5,8 @@ export const Events: CollectionConfig = {
   labels: { singular: "Event", plural: "Events" },
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "startDate", "location", "_status"],
+    hideAPIURL: true,
+    defaultColumns: ["title", "startDate", "location", "listStatus"],
     description: "Events shown on the home page. Anything whose date has passed drops off the site automatically — you do not need to delete it.",
     group: "Content",
   },
@@ -98,6 +99,13 @@ export const Events: CollectionConfig = {
           return "That does not look like a web address. Use https://… or mailto:someone@example.com";
         }
       },
+    },
+    {
+      // List column only: "On the site" / "Draft" badges. Stores nothing.
+      name: "listStatus",
+      type: "ui",
+      label: "Status",
+      admin: { components: { Cell: "/src/components/admin/StatusCell.tsx#default" } },
     },
   ],
 };

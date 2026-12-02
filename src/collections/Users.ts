@@ -12,6 +12,7 @@ export const isAdminOrSelf: Access = ({ req: { user }, id }) => {
 
 export const Users: CollectionConfig = {
   slug: "users",
+  labels: { singular: "Person", plural: "People with access" },
   auth: {
     tokenExpiration: 60 * 60 * 8,
     maxLoginAttempts: 5,
@@ -25,6 +26,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: "name",
+    hideAPIURL: true,
     defaultColumns: ["name", "email", "role"],
     group: "Settings",
     hidden: ({ user }) => user?.role !== "admin",
