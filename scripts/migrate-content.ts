@@ -4,10 +4,12 @@
  *
  *   npx payload run scripts/migrate-content.ts
  *
- * Each item is found by its natural key (news/events/archive `title`, team
- * `name`, media stored filename) and updated rather than duplicated, so a
- * second run creates nothing. Every write passes `disableRevalidate` because
- * the revalidation hooks cannot run outside Next.
+ * This is a ONE-TIME migration. Each item is found by its natural key
+ * (news/events/archive `title`, team `name`, media stored filename); if it
+ * already exists it is left exactly as it is. It never changes existing
+ * content, so it is safe to re-run, but it will not refresh anything.
+ * Every write passes `disableRevalidate` because the revalidation hooks
+ * cannot run outside Next.
  */
 import path from "path";
 import { getPayload, type Payload } from "payload";
@@ -16,13 +18,15 @@ import config from "../payload.config";
 const context = { disableRevalidate: true };
 const IMG = path.resolve("public/assets/img");
 const created: Record<string, number> = {};
-const updated: Record<string, number> = {};
+const skipped: Record<string, number> = {};
 const bump = (m: Record<string, number>, k: string) => (m[k] = (m[k] ?? 0) + 1);
+let inFlight = "starting";
 
 type Status = "published" | "draft";
 
 async function ensureMedia(payload: Payload, file: string, alt: string): Promise<number | string> {
   const base = file.replace(/\.[^.]+$/, "");
+  inFlight = `media "${base}.webp"`;
   const found = await payload.find({
     collection: "media",
     where: { filename: { equals: `${base}.webp` } },
@@ -30,7 +34,11 @@ async function ensureMedia(payload: Payload, file: string, alt: string): Promise
     depth: 0,
     pagination: false,
   });
-  if (found.docs[0]) return found.docs[0].id;
+  if (found.docs[0]) {
+    console.log(`skipped media "${base}.webp" (already exists)`);
+    bump(skipped, "media");
+    return found.docs[0].id;
+  }
   const doc = await payload.create({
     collection: "media",
     data: { alt },
@@ -38,11 +46,12 @@ async function ensureMedia(payload: Payload, file: string, alt: string): Promise
     context,
   });
   bump(created, "media");
+  console.log(`created media "${doc.filename}"`);
   if (doc.filename !== `${base}.webp`) console.log(`  note: ${file} stored as ${doc.filename}`);
   return doc.id;
 }
 
-/** Create or update by natural key. Drafts are created with `draft: true`. */
+/** Create by natural key; an existing item is never touched. Drafts use `draft: true`. */
 async function upsert(
   payload: Payload,
   collection: "news" | "events" | "archive" | "team",
@@ -51,6 +60,7 @@ async function upsert(
   data: Record<string, unknown>,
   status: Status,
 ) {
+  inFlight = `${collection} "${value}"`;
   const existing = await payload.find({
     collection,
     where: { [key]: { equals: value } },
@@ -59,15 +69,20 @@ async function upsert(
     pagination: false,
     draft: true,
   });
-  const body = { ...data, _status: status } as never;
-  const draft = status === "draft";
+  inFlight = `${collection} "${value}"`;
   if (existing.docs[0]) {
-    await payload.update({ collection, id: existing.docs[0].id, data: body, draft, context } as never);
-    bump(updated, collection);
-  } else {
-    await payload.create({ collection, data: body, draft, context } as never);
-    bump(created, collection);
+    console.log(`skipped ${collection} "${value}" (already exists)`);
+    bump(skipped, collection);
+    return;
   }
+  await payload.create({
+    collection,
+    data: { ...data, _status: status } as never,
+    draft: status === "draft",
+    context,
+  } as never);
+  console.log(`created ${collection} "${value}"`);
+  bump(created, collection);
 }
 
 /** Lexical rich text: one paragraph per string. */
@@ -259,14 +274,18 @@ async function main() {
   const blanks = Object.fromEntries(
     Object.entries(social).filter(([k]) => !String((settings as unknown as Record<string, unknown>)[k] ?? "").trim()),
   );
+  for (const k of Object.keys(social)) {
+    if (!(k in blanks)) console.log(`kept site-settings.${k}`);
+  }
   if (Object.keys(blanks).length) {
+    inFlight = "site-settings";
     await payload.updateGlobal({ slug: "site-settings", data: blanks, context });
-    created["site-settings fields"] = Object.keys(blanks).length;
+    for (const k of Object.keys(blanks)) console.log(`filled site-settings.${k}`);
   }
 
   // --- Report ---
   console.log("created:", JSON.stringify(created));
-  console.log("updated:", JSON.stringify(updated));
+  console.log("skipped:", JSON.stringify(skipped));
   const totals: Record<string, number> = {};
   for (const c of ["news", "events", "archive", "team", "media"] as const) {
     totals[c] = (await payload.count({ collection: c })).totalDocs;
@@ -274,5 +293,8 @@ async function main() {
   console.log("totals:", JSON.stringify(totals));
 }
 
-await main();
+await main().catch((err) => {
+  console.error(`Migration failed while handling ${inFlight}:`, err);
+  process.exit(1);
+});
 process.exit(0);
