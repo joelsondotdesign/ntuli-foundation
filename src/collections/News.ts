@@ -175,6 +175,14 @@ export const News: CollectionConfig = {
       },
     },
     {
+      name: "linkLabel",
+      type: "text",
+      label: "Button label",
+      admin: {
+        description: "The words on the featured story's button, e.g. View the book. Leave blank for “Read the story” (or “Read the article”).",
+      },
+    },
+    {
       name: "slug",
       type: "text",
       label: "Page address",
@@ -228,6 +236,16 @@ export const News: CollectionConfig = {
       admin: {
         position: "sidebar",
         description: "One story, shown in both places. For writing that belongs in the permanent record, not press mentions.",
+      },
+    },
+    {
+      name: "creditLine",
+      type: "text",
+      label: "Archive credit line",
+      admin: {
+        position: "sidebar",
+        condition: (_, siblingData) => Boolean(siblingData?.alsoInArchive),
+        description: "The small line under the title in the Archive, e.g. 2026 · Poetry collection · Botsotso. Leave blank to use the year and category.",
       },
     },
     {

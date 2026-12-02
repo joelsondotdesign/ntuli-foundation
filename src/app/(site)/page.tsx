@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteChrome from "@/components/SiteChrome";
+import NewsRow from "@/components/NewsRow";
 import { SITE, pageMetadata } from "@/lib/site";
 import { getSettings, getHomeNews, getUpcomingEvents } from "@/lib/content/queries";
 import {
-  categoryLabel,
   eventDateParts,
   eventWhere,
   isBlank,
-  mediaSrc,
   showEventsSection,
   showNewsSection,
-  siteDate,
 } from "@/lib/content/format";
 
 export const metadata: Metadata = pageMetadata({
@@ -240,25 +238,9 @@ export default async function Home() {
                 </div>
                 <Link className="text-link" href="/news" prefetch={false}>All news <span className="arrow">→</span></Link>
               </div>
-              {news.map((n) => {
-                const img = typeof n.image === "object" && n.image ? n.image : null;
-                const src = mediaSrc(img, "card");
-                const body = (
-                  <>
-                    <div className="thumb">{src && <img src={src} alt={img?.alt ?? ""} />}</div>
-                    <div>
-                      <div className="meta"><span>{siteDate(n.date)}</span><span className="chip">{categoryLabel(n.category)}</span></div>
-                      <h3>{n.title}</h3>
-                    </div>
-                    <span className="go" aria-hidden="true">→</span>
-                  </>
-                );
-                return n.storyType === "article" ? (
-                  <a className="news-row reveal" href={`/news/${n.slug}`} key={n.id}>{body}</a>
-                ) : (
-                  <a className="news-row reveal" href={n.linkUrl ?? undefined} target="_blank" rel="noopener" key={n.id}>{body}</a>
-                );
-              })}
+              {news.map((n) => (
+                <NewsRow story={n} key={n.id} />
+              ))}
             </div>
           </section>
         )}

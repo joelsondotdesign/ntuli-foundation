@@ -244,6 +244,10 @@ export interface News {
    */
   linkUrl?: string | null;
   /**
+   * The words on the featured story's button, e.g. View the book. Leave blank for “Read the story” (or “Read the article”).
+   */
+  linkLabel?: string | null;
+  /**
    * The address this article will live at, e.g. palestine-in-my-heart. Filled in from the title if you leave it blank.
    */
   slug?: string | null;
@@ -269,6 +273,10 @@ export interface News {
    * One story, shown in both places. For writing that belongs in the permanent record, not press mentions.
    */
   alsoInArchive?: boolean | null;
+  /**
+   * The small line under the title in the Archive, e.g. 2026 · Poetry collection · Botsotso. Leave blank to use the year and category.
+   */
+  creditLine?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -583,9 +591,11 @@ export interface NewsSelect<T extends boolean = true> {
   summary?: T;
   storyType?: T;
   linkUrl?: T;
+  linkLabel?: T;
   slug?: T;
   body?: T;
   alsoInArchive?: T;
+  creditLine?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
