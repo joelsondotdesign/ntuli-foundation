@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 export const Events: CollectionConfig = {
   slug: "events",
@@ -19,6 +20,8 @@ export const Events: CollectionConfig = {
     delete: ({ req: { user } }) => Boolean(user),
   },
   hooks: {
+    afterChange: revalidateHooks("events").afterChange,
+    afterDelete: revalidateHooks("events").afterDelete,
     // Switching "button" → "label" → "nothing" hides fields in the admin
     // but would leave their old values stored. Clear them, as News and
     // Archive do, so nothing stale can reappear on the site.

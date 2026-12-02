@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 export const Media: CollectionConfig = {
   slug: "media",
@@ -8,6 +9,10 @@ export const Media: CollectionConfig = {
     defaultColumns: ["filename", "alt", "updatedAt"],
     group: "Settings",
     description: "Images and PDFs. Uploads are resized automatically — you do not need to prepare them first.",
+  },
+  hooks: {
+    afterChange: revalidateHooks("media").afterChange,
+    afterDelete: revalidateHooks("media").afterDelete,
   },
   access: {
     read: () => true,

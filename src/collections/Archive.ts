@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload";
 import { parseYouTube } from "@/lib/youtube";
 import { parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 export const Archive: CollectionConfig = {
   slug: "archive",
@@ -112,6 +113,8 @@ export const Archive: CollectionConfig = {
     },
   ],
   hooks: {
+    afterChange: revalidateHooks("archive").afterChange,
+    afterDelete: revalidateHooks("archive").afterDelete,
     /*
      * Every field below is read straight off `data`, with NO
      * `?? originalDoc?.x` fallback. That is deliberate, and it is the opposite

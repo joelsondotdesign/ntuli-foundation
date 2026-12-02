@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   twitter: SITE_TWITTER_DEFAULTS,
 };
 
+// Events that pass and the footer year change with time, not with a publish,
+// so refresh the site hourly even when nobody edits anything.
+export const revalidate = 3600;
+
 export const viewport = { themeColor: "#2B2926" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

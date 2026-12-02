@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 /**
  * The Our team page: the founders and the team, one entry per person.
@@ -21,6 +22,10 @@ export const Team: CollectionConfig = {
     group: "Content",
   },
   versions: { drafts: true },
+  hooks: {
+    afterChange: revalidateHooks("team").afterChange,
+    afterDelete: revalidateHooks("team").afterDelete,
+  },
   access: {
     read: ({ req: { user } }) => Boolean(user) || { _status: { equals: "published" } },
     create: ({ req: { user } }) => Boolean(user),

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 /**
  * Turns a title into a URL slug. Returns null — never "" — when the title
@@ -43,6 +44,8 @@ export const News: CollectionConfig = {
   },
   versions: { drafts: true },
   hooks: {
+    afterChange: revalidateHooks("news").afterChange,
+    afterDelete: revalidateHooks("news").afterDelete,
     /*
      * Clear whichever side of the link/article choice does not apply, so a
      * document can never carry both a linkUrl and a slug/body at once.
