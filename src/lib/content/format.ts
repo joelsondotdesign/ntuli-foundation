@@ -99,3 +99,17 @@ export function showEventsSection(showHomeEvents: boolean | null | undefined, up
 export function showNewsSection(showHomeNews: boolean | null | undefined, stories: number): boolean {
   return showHomeNews !== false && stories > 0;
 }
+
+const CATEGORY_LABELS: Record<string, string> = {
+  book: "Book",
+  exhibition: "Exhibition",
+  opinion: "Opinion",
+  interview: "Interview",
+  announcement: "Announcement",
+};
+
+/** Chip text for a news category; unknown values fall back to the raw value, blank to "". */
+export function categoryLabel(value: string | null | undefined): string {
+  if (isBlank(value)) return "";
+  return CATEGORY_LABELS[value!] ?? value!;
+}

@@ -12,6 +12,7 @@ import {
   telHref,
   showEventsSection,
   showNewsSection,
+  categoryLabel,
 } from "./format.ts";
 
 test("siteDate renders in Johannesburg time with a lowercase month", () => {
@@ -93,4 +94,16 @@ test("visibleSocials labels all five networks with the full accessible name, in 
     "The Ntuli Foundation on Facebook",
     "The Ntuli Foundation on LinkedIn",
   ]);
+});
+
+test("categoryLabel maps all five categories and falls back safely", () => {
+  assert.equal(categoryLabel("book"), "Book");
+  assert.equal(categoryLabel("exhibition"), "Exhibition");
+  assert.equal(categoryLabel("opinion"), "Opinion");
+  assert.equal(categoryLabel("interview"), "Interview");
+  assert.equal(categoryLabel("announcement"), "Announcement");
+  assert.equal(categoryLabel("podcast"), "podcast");
+  assert.equal(categoryLabel(null), "");
+  assert.equal(categoryLabel(undefined), "");
+  assert.equal(categoryLabel("  "), "");
 });
