@@ -108,7 +108,7 @@ export default function Footer({ settings }: { settings: Partial<SiteSetting> })
           )}
         </div>
         <div className="bottom">
-          <span>© {johannesburgYear()} The Ntuli Foundation. All rights reserved.</span>
+          <span>{`© ${johannesburgYear()} The Ntuli Foundation. All rights reserved.`}</span>
           <div className="bottom-right">
             {!isBlank(motto) && <span className="motto">{motto}</span>}
             <ThemeToggle />
