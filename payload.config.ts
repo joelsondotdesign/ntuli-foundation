@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
+import { emailAdapter } from "./src/lib/email";
 import { Users } from "./src/collections/Users";
 import { Media } from "./src/collections/Media";
 import { News } from "./src/collections/News";
@@ -31,6 +32,7 @@ export default buildConfig({
   collections: [Users, Media, News, Events, Archive],
   globals: [SiteSettings],
   editor: lexicalEditor(),
+  email: emailAdapter(),
   secret: process.env.PAYLOAD_SECRET || "",
   sharp,
   typescript: {
