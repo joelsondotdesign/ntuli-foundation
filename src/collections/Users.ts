@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import type { Access, CollectionConfig } from "payload";
-import { INVITE_TTL_MS, inviteEmail, resetEmailHTML, resetEmailSubject } from "../lib/email";
+import { APIError, type Access, type CollectionConfig, type PayloadRequest } from "payload";
+import { INVITE_TTL_MS, RESET_TTL_MS, inviteEmail, resetEmailHTML, resetEmailSubject } from "../lib/email";
 
 export const isAdmin: Access = ({ req: { user } }) => user?.role === "admin";
 
@@ -9,6 +9,17 @@ export const isAdminOrSelf: Access = ({ req: { user }, id }) => {
   if (user.role === "admin") return true;
   return user.id === id;
 };
+
+async function assertAnotherAdmin(req: PayloadRequest, exceptId: number | string) {
+  const others = await req.payload.count({
+    collection: "users",
+    where: { and: [{ role: { equals: "admin" } }, { id: { not_equals: exceptId } }] },
+    req,
+  });
+  if (others.totalDocs === 0) {
+    throw new APIError("This is the only Admin. Make someone else an Admin first, so the site always has one.", 400, null, true);
+  }
+}
 
 export const Users: CollectionConfig = {
   slug: "users",
@@ -20,6 +31,8 @@ export const Users: CollectionConfig = {
     // The reset email only. Invitations are issued by the afterChange hook
     // below — see inviteEmail() for why they can't share this path.
     forgotPassword: {
+      // Matches the "works for one hour" promise in the reset email.
+      expiration: RESET_TTL_MS,
       generateEmailHTML: resetEmailHTML,
       generateEmailSubject: resetEmailSubject,
     },
@@ -32,6 +45,35 @@ export const Users: CollectionConfig = {
     hidden: ({ user }) => user?.role !== "admin",
   },
   hooks: {
+    // Never leave the site without an Admin: one who removes or demotes the
+    // last Admin (often themselves) locks everybody out of user management.
+    beforeDelete: [
+      async ({ id, req }) => {
+        const doc = await req.payload.findByID({ collection: "users", id, depth: 0, req });
+        if (doc?.role === "admin") await assertAnotherAdmin(req, id);
+      },
+    ],
+    // The site's very first account (Payload's /admin/create-first-user, on
+    // an empty database) is always an Admin. The Role field defaults to
+    // Editor, and on a brand-new site nobody would think to change it —
+    // leaving a site with no Admin, where nobody can ever invite anyone.
+    // Runs after field defaults are applied and before validation.
+    beforeValidate: [
+      async ({ data, operation, req }) => {
+        if (operation !== "create" || !data) return data;
+        const { totalDocs } = await req.payload.count({ collection: "users", req });
+        if (totalDocs === 0) data.role = "admin";
+        return data;
+      },
+    ],
+    beforeChange: [
+      async ({ data, originalDoc, operation, req }) => {
+        if (operation === "update" && originalDoc?.role === "admin" && data?.role && data.role !== "admin") {
+          await assertAnotherAdmin(req, originalDoc.id);
+        }
+        return data;
+      },
+    ],
     // "Nobody types a password for somebody else" (spec, Section 3). When a
     // signed-in Admin creates a user, whatever password arrived is replaced
     // with a random one nobody ever sees; the new person chooses their own
@@ -51,6 +93,18 @@ export const Users: CollectionConfig = {
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation !== "create" || !req.user) return doc;
+        // On Vercel without SMTP there is no real mailbox — Payload's fallback
+        // "sends" to the server log and reports success, so the Admin would
+        // see "saved" and the colleague would never hear about it. Stop
+        // instead; throwing here rolls the whole create back.
+        if (process.env.VERCEL && !process.env.SMTP_HOST) {
+          throw new APIError(
+            "Email isn’t set up on this site yet, so the invitation can’t be sent. Nobody was added. Ask your developer to add the email settings, then try again.",
+            503,
+            null,
+            true,
+          );
+        }
         // Issue the same kind of token Payload's reset flow checks (a random
         // hex string plus an expiry), on the new user, inside this create's
         // transaction — so /admin/reset/<token> accepts it like any reset.
@@ -75,7 +129,15 @@ export const Users: CollectionConfig = {
     ],
   },
   access: {
-    read: ({ req: { user } }) => Boolean(user),
+    // Admins read everyone; an Editor reads only their own account. The
+    // Users section is already hidden from Editors in the admin, but the API
+    // would otherwise hand them every colleague's email, role and lockout
+    // state.
+    read: ({ req: { user } }) => {
+      if (!user) return false;
+      if (user.role === "admin") return true;
+      return { id: { equals: user.id } };
+    },
     create: isAdmin,
     update: isAdminOrSelf,
     delete: isAdmin,
@@ -126,7 +188,12 @@ export const Users: CollectionConfig = {
       // structurally assignable under strict mode even though the runtime
       // check is identical. Reusing `isAdmin` here would fail `tsc --strict`.
       access: { update: ({ req: { user } }) => user?.role === "admin" },
-      admin: { description: "Only an Admin can change this." },
+      admin: {
+        description: "Only an Admin can change this.",
+        // Hidden on the first-account screen, where nobody is signed in: that
+        // account is made an Admin automatically (beforeValidate above).
+        condition: (_data, _sibling, { user }) => Boolean(user),
+      },
     },
   ],
 };

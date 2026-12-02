@@ -1,4 +1,7 @@
 import type { GlobalConfig } from "payload";
+import { checkWebAddress } from "../lib/urls";
+
+const webAddress = (value: string | null | undefined) => checkWebAddress(value);
 
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
@@ -39,11 +42,11 @@ export const SiteSettings: GlobalConfig = {
            * and reading it back: it stays "".
            */
           fields: [
-            { name: "x", type: "text", label: "X (Twitter)" },
-            { name: "instagram", type: "text" },
-            { name: "youtube", type: "text", label: "YouTube" },
-            { name: "facebook", type: "text" },
-            { name: "linkedin", type: "text" },
+            { name: "x", type: "text", label: "X (Twitter)", validate: webAddress },
+            { name: "instagram", type: "text", validate: webAddress },
+            { name: "youtube", type: "text", label: "YouTube", validate: webAddress },
+            { name: "facebook", type: "text", validate: webAddress },
+            { name: "linkedin", type: "text", validate: webAddress },
           ],
         },
         {

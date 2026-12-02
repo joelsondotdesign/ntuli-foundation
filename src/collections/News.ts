@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { checkWebAddress } from "../lib/urls";
 
 /**
  * Turns a title into a URL slug. Returns null — never "" — when the title
@@ -166,13 +167,8 @@ export const News: CollectionConfig = {
       },
       validate: (value: string | null | undefined, { siblingData }: { siblingData: Record<string, unknown> }) => {
         if (siblingData?.storyType !== "link") return true;
-        if (!value) return "Add the web address of the article you are linking to.";
-        try {
-          new URL(value);
-          return true;
-        } catch {
-          return "That does not look like a complete web address. It should start with https://";
-        }
+        if (!value?.trim()) return "Add the web address of the article you are linking to.";
+        return checkWebAddress(value);
       },
     },
     {

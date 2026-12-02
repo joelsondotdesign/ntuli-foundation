@@ -35,3 +35,17 @@ test("rubbish returns null rather than a broken embed", () => {
   assert.equal(parseYouTube("not a url"), null);
   assert.equal(parseYouTube(""), null);
 });
+
+test("a lookalike domain is refused", () => {
+  assert.equal(parseYouTube("https://notyoutube.com/watch?v=EQwz7M7ZlqM"), null);
+  assert.equal(parseYouTube("https://youtube.com.evil.example/watch?v=EQwz7M7ZlqM"), null);
+});
+
+test("mobile and privacy-enhanced addresses", () => {
+  assert.deepEqual(parseYouTube("https://m.youtube.com/watch?v=EQwz7M7ZlqM"), { id: "EQwz7M7ZlqM" });
+  assert.deepEqual(parseYouTube("https://www.youtube-nocookie.com/embed/EQwz7M7ZlqM?start=44"), { id: "EQwz7M7ZlqM", start: 44 });
+});
+
+test("minutes without a trailing s", () => {
+  assert.deepEqual(parseYouTube("https://youtu.be/EQwz7M7ZlqM?t=1m30"), { id: "EQwz7M7ZlqM", start: 90 });
+});

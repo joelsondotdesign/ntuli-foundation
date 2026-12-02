@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.6.0"
   },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/**/*.test.mjs",
+    "test": "node --experimental-strip-types --test 'src/**/*.test.mjs'",
     "smoke": "next build && node scripts/smoke.mjs",
     "fingerprint": "next build && node scripts/fingerprint.mjs",
     "generate:types": "payload generate:types",

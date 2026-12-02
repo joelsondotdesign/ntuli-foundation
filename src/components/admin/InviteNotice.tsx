@@ -9,7 +9,7 @@
 // password on an Admin-created user, and the afterChange hook emails the
 // invitation. This component is only the UI half; the guarantee is server-side.
 import { useEffect, useState } from "react";
-import { useDocumentInfo, useFormFields } from "@payloadcms/ui";
+import { useAuth, useDocumentInfo, useFormFields } from "@payloadcms/ui";
 
 // One random value per page load; never shown, never sent anywhere useful.
 const throwaway = () =>
@@ -17,7 +17,14 @@ const throwaway = () =>
 
 export default function InviteNotice() {
   const { id } = useDocumentInfo();
-  const creating = id === undefined || id === null;
+  const { user } = useAuth();
+  // Only when a signed-in Admin is adding someone. Payload's
+  // /admin/create-first-user screen renders every Users field too — with no
+  // document (so no id) and nobody signed in. There the person IS choosing
+  // their own password, the server hook keeps it (it's gated on req.user),
+  // and no invitation is sent; filling and hiding those inputs would leave
+  // the site's very first Admin with a password nobody knows.
+  const creating = Boolean(user) && (id === undefined || id === null);
   const dispatch = useFormFields(([, dispatch]) => dispatch);
   // Payload replaces the whole form state when its server round-trips land
   // (on load, and as the Admin types), and the password inputs aren't schema

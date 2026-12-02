@@ -30,12 +30,20 @@ export default function SectionSwitch({ field, section, initial }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ [field]: next }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        // Payload explains validation failures (e.g. Site settings has never
+        // been filled in, so its required fields are empty) — show that
+        // rather than blaming the connection.
+        const body = await res.json().catch(() => null);
+        const detail = body?.errors?.[0]?.data?.errors?.[0]?.message || body?.errors?.[0]?.message;
+        throw new Error(detail || "");
+      }
       toast.success(next ? `“${section}” is now on the home page.` : `“${section}” is now hidden from the home page.`);
       router.refresh();
-    } catch {
+    } catch (err) {
       setOn(!next);
-      toast.error(`Couldn't save, so nothing changed. Check your connection and try again.`);
+      const detail = err instanceof Error && err.message ? ` ${err.message}` : " Check your connection and try again.";
+      toast.error(`Couldn't save, so nothing changed.${detail}`);
     } finally {
       setSaving(false);
     }

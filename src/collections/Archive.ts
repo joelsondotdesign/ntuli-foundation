@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { parseYouTube } from "@/lib/youtube";
 import { parseInstagram } from "@/lib/instagram";
+import { checkWebAddress } from "../lib/urls";
 
 export const Archive: CollectionConfig = {
   slug: "archive",
@@ -82,6 +83,7 @@ export const Archive: CollectionConfig = {
       name: "linkUrl",
       type: "text",
       admin: { description: "Optional. A link out — to a bookshop, gallery or publication." },
+      validate: (value: string | null | undefined) => checkWebAddress(value),
     },
     {
       name: "linkLabel",

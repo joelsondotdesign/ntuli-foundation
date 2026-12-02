@@ -359,10 +359,15 @@ button {
 /* 2.4.7 / 2.4.11 Focus visible: several of Payload's links and icon buttons
    (breadcrumbs, the account avatar, the date clear button, an upload's file
    name) remove their outline and show nothing on keyboard focus. One ochre
-   ring for anything that doesn't style its own focus. `:where()` keeps this
-   at zero specificity, so components with their own treatment (form inputs,
-   above) keep it. */
-:where(a, button, [role="button"], [role="tab"], summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+   ring for all of them.
+
+   Being unlayered, this beats every rule in Payload's layer regardless of
+   specificity. It is kept off our own components (.ntuli-ui): shadcn draws
+   its focus with a ring and `tw:outline-none`, and layered utilities would
+   lose to this rule, giving them an outline and a ring at once. Form inputs
+   above keep their own treatment because those rules are also unlayered and
+   more specific than this zero-specificity :where(). */
+:where(a, button, [role="button"], [role="tab"], summary, [tabindex]:not([tabindex="-1"])):not(:where(.ntuli-ui, .ntuli-ui *)):focus-visible {
   outline: 2px solid var(--ntuli-ochre-ink);
   outline-offset: 2px;
 }

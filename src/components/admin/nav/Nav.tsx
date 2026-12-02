@@ -16,7 +16,7 @@ export default async function Nav({ payload, user, visibleEntities }: ServerProp
 
   const counts = Object.fromEntries(
     await Promise.all(
-      COUNTED.filter(sees).map(async (c) => [c, (await payload.count({ collection: c })).totalDocs] as const),
+      COUNTED.filter(sees).map(async (c) => [c, (await payload.count({ collection: c, overrideAccess: false, user })).totalDocs] as const),
     ),
   ) as Partial<Record<(typeof COUNTED)[number], number>>;
 

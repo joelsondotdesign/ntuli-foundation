@@ -59,6 +59,9 @@ try {
 
   const notFound = await fetch(`${BASE}/definitely-not-a-page`);
   if (notFound.status !== 404) fail(`unknown path returned ${notFound.status}, expected 404`);
+  // Status alone passed while Next's unstyled default was being served; the
+  // site's own 404 is the one that says this.
+  else if (!(await notFound.text()).includes("This page has moved on.")) fail("unknown path got a 404, but not the site's own 404 page");
   else pass("404 page");
 
   for (const asset of ["/assets/css/main.css", "/assets/img/logo.png", "/assets/img/logo-light.png"]) {

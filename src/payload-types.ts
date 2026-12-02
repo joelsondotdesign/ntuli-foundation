@@ -142,7 +142,7 @@ export interface User {
   /**
    * Only an Admin can change this.
    */
-  role: 'editor' | 'admin';
+  role?: ('editor' | 'admin') | null;
   updatedAt: string;
   createdAt: string;
   email: string;

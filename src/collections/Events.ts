@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { checkWebAddress } from "../lib/urls";
 
 export const Events: CollectionConfig = {
   slug: "events",
@@ -16,6 +17,22 @@ export const Events: CollectionConfig = {
     create: ({ req: { user } }) => Boolean(user),
     update: ({ req: { user } }) => Boolean(user),
     delete: ({ req: { user } }) => Boolean(user),
+  },
+  hooks: {
+    // Switching "button" → "label" → "nothing" hides fields in the admin
+    // but would leave their old values stored. Clear them, as News and
+    // Archive do, so nothing stale can reappear on the site.
+    beforeChange: [
+      ({ data }) => {
+        if (data.actionType === "none") {
+          data.actionLabel = null;
+          data.actionUrl = null;
+        } else if (data.actionType === "label") {
+          data.actionUrl = null;
+        }
+        return data;
+      },
+    ],
   },
   fields: [
     { name: "title", type: "text", required: true },
@@ -91,13 +108,8 @@ export const Events: CollectionConfig = {
       },
       validate: (value: string | null | undefined, { siblingData }: { siblingData: Record<string, unknown> }) => {
         if (siblingData?.actionType !== "button") return true;
-        if (!value) return "Add a web address or a mailto: link for the button.";
-        try {
-          new URL(value);
-          return true;
-        } catch {
-          return "That does not look like a web address. Use https://… or mailto:someone@example.com";
-        }
+        if (!value?.trim()) return "Add a web address or a mailto: link for the button.";
+        return checkWebAddress(value, { mailto: true });
       },
     },
     {

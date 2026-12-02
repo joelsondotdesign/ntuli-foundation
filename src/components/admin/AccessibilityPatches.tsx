@@ -8,10 +8,16 @@
 // missing names and fixes the roles in place, re-applying whenever Payload
 // re-renders (a MutationObserver, batched to one pass per animation frame).
 //
-// Each rule only fills a gap: it never overwrites a name Payload provides, so
-// when an upstream fix lands the rule simply stops doing anything. After a
-// Payload upgrade, re-run an axe audit and delete the rules that no longer
-// fire.
+// Most rules only fill a gap — they add a name where Payload gave none and
+// leave any name Payload provides alone, so when an upstream fix lands they
+// simply stop doing anything. Three rules change what Payload rendered, each
+// for a stated reason below: the doc tabs' list role, the Versions tab's
+// aria-label, and the drag handle's nested button. After a Payload upgrade,
+// re-run an axe audit and delete the rules that no longer fire.
+//
+// Only node insertions are observed, not attribute changes: a React
+// re-render that resets one of these attributes in place is re-patched on the
+// next insertion, which in practice follows immediately.
 import { useEffect } from "react";
 
 /** The visible label of the Payload field an element belongs to. */
