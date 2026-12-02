@@ -1,5 +1,6 @@
 import config from "@payload-config";
-import { getPayload, type Payload } from "payload";
+import { cache } from "react";
+import { getPayload } from "payload";
 import type { SerializedAutoLinkNode, SerializedLinkNode } from "@payloadcms/richtext-lexical";
 import { convertLexicalToHTML, type HTMLConverter, type HTMLConvertersFunction } from "@payloadcms/richtext-lexical/html";
 
@@ -15,26 +16,36 @@ import { linkHref } from "./richtext";
  * version (never a newer draft) of anything that has one.
  */
 
-let cached: Promise<Payload> | undefined;
-const payload = () => (cached ??= getPayload({ config }));
+// Not memoised here: getPayload already caches the instance, and clears its
+// cache when connecting fails. Holding the promise ourselves would keep a
+// rejected one forever, and every page would fail until a restart.
+const payload = () => getPayload({ config });
+
+// Day-only dates are all stored at 12:00 UTC, so stories on the same day
+// tie on `date`; the one created later comes first.
+const NEWEST_FIRST = ["-date", "-createdAt"];
 
 const PUBLIC = { overrideAccess: false, depth: 1 } as const;
 
-/** On a never-saved global Payload returns its defaults, other fields `null`. */
-export async function getSettings(): Promise<Partial<SiteSetting>> {
+/**
+ * On a never-saved global Payload returns its defaults, other fields `null`.
+ * Wrapped in React's cache(): a page and its SiteChrome both ask for it
+ * during one render, and should share one query.
+ */
+export const getSettings = cache(async (): Promise<Partial<SiteSetting>> => {
   const p = await payload();
   return p.findGlobal({ slug: "site-settings", ...PUBLIC });
-}
+});
 
 export async function getHomeNews(): Promise<News[]> {
   const p = await payload();
-  const res = await p.find({ collection: "news", sort: "-date", limit: 3, pagination: false, ...PUBLIC });
+  const res = await p.find({ collection: "news", sort: NEWEST_FIRST, limit: 3, pagination: false, ...PUBLIC });
   return res.docs;
 }
 
 export async function getNewsList(): Promise<News[]> {
   const p = await payload();
-  const res = await p.find({ collection: "news", sort: "-date", limit: 100, pagination: false, ...PUBLIC });
+  const res = await p.find({ collection: "news", sort: NEWEST_FIRST, limit: 100, pagination: false, ...PUBLIC });
   return res.docs;
 }
 
@@ -71,7 +82,8 @@ export async function getTeam(): Promise<{ founders: Team[]; team: Team[] }> {
   };
 }
 
-export async function getArticle(slug: string): Promise<News | null> {
+/** Cached per render: generateMetadata and the page both look the article up. */
+export const getArticle = cache(async (slug: string): Promise<News | null> => {
   const p = await payload();
   const res = await p.find({
     collection: "news",
@@ -81,7 +93,7 @@ export async function getArticle(slug: string): Promise<News | null> {
     ...PUBLIC,
   });
   return res.docs[0] ?? null;
-}
+});
 
 export async function getArticleSlugs(): Promise<string[]> {
   const p = await payload();
@@ -133,7 +145,7 @@ export async function getArchiveEntries(): Promise<ArchiveEntry[]> {
     p.find({
       collection: "news",
       where: { alsoInArchive: { equals: true } },
-      sort: "-date",
+      sort: NEWEST_FIRST,
       limit: 1000,
       pagination: false,
       ...PUBLIC,
