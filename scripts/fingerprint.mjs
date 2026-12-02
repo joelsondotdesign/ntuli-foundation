@@ -19,23 +19,24 @@ import { createHash } from "node:crypto";
  * far worse trade than normalising here.
  *
  * ---------------------------------------------------------------------------
- * BASELINE — as of Phase 3 (pages wired to the CMS; Task 11).
+ * BASELINE — as of Phase 3 (pages wired to the CMS), established by a raw
+ * normalised-HTML diff of each route against the pre-Phase-3 build (ffbd528).
  * This is the contract later tasks check against. If a task changes page
  * content on purpose, update these and say so; if they move unexpectedly,
  * that is a regression in visible markup.
  *
- *   /             4656422969fdd5701002260a18ff2dcd7ce7f846266e6bf51b7bddaf27405e85
- *                 (images served from the media library; hidden Upcoming events section no longer in the markup; footer year now its own text node)
- *   /what-we-do   71217dd0c2251c9dfcbdc7802aa0f0a1dd8a6016cd14f83df7e85dc0be34bec6
- *                 (footer year now its own text node; visible text, links and images otherwise identical)
- *   /our-team     12358f249a4dd19ae2b96275dab183844b6381b634386df6043d00b9a35a3e7d
- *                 (team photos now served from the media library; footer year text node)
- *   /studio       ed24e73555b6e1aad937d0cf9a9ee28b5734b422855bd07f05bd73241d8fd6c5
- *                 (footer year now its own text node; visible text, links and images otherwise identical)
- *   /news         4a620784c27a7000a3a7b01ab4a3e48e52551e17f7e61dc0658d10982b6733ec
- *                 (story images now served from the media library; footer year text node)
- *   /archive      498770741e4f034f1f8a8f835ecb90cc3a18d51d9ee6a12365a8a8cbc00a2f27
- *                 (now server-rendered from the CMS: writing cards come from News stories, the draft video is absent; images from the media library)
+ *   /             13cc6d09de41da0e637a6c8b0c9aedfa5c8e9643923c6ee3bb96b6163c9894a2
+ *                 (media src paths; hidden Upcoming events section no longer in the markup)
+ *   /what-we-do   51ab4413525508cdf590d407edf7422f4c6579fcc4b74a7de0c20162c316a1cb
+ *                 (unchanged from the pre-Phase-3 baseline)
+ *   /our-team     9737261f955ba24df966b4e4303fad01e62925fe49ae9094758e47d7123191b4
+ *                 (media src paths)
+ *   /studio       fe00fa84981e64eb2182125c62aacfe061974ab10e3d96298d7a608421e62f54
+ *                 (unchanged from the pre-Phase-3 baseline)
+ *   /news         26c18828f282f597a7e53846294c89bd089ea3f78de1210328b1d52f84899ff6
+ *                 (media src paths)
+ *   /archive      68bb053c940c232cf32e18e93d05844b1f98733a3a49c4f60f5c2541a278efd8
+ *                 (server-rendered from the CMS: the writing cards' titles, meta and text now come from their News stories, in date order; the draft video is absent; media src paths)
  *
  * Previous baseline (Payload 3.94 / Next 16.4.6 upgrade): cc50c681…, 51ab4413…,
  * 15ff140d…, fe00fa84…, eb8ce599…, 385fa538….

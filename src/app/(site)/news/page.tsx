@@ -44,9 +44,9 @@ export default async function News() {
                 <h2>{featured.title}</h2>
                 <p>{featured.summary}</p>
                 {isLink ? (
-                  <a className="btn btn-outline" href={featured.linkUrl ?? undefined} target="_blank" rel="noopener">{buttonLabel} <span aria-hidden="true">→</span></a>
+                  <a className="btn btn-outline" href={featured.linkUrl ?? undefined} target="_blank" rel="noopener">{`${buttonLabel} `}<span aria-hidden="true">→</span></a>
                 ) : (
-                  <a className="btn btn-outline" href={`/news/${featured.slug}`}>{buttonLabel} <span aria-hidden="true">→</span></a>
+                  <a className="btn btn-outline" href={`/news/${featured.slug}`}>{`${buttonLabel} `}<span aria-hidden="true">→</span></a>
                 )}
               </div>
             </div>
