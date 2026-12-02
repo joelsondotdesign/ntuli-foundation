@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import SiteChrome from "@/components/SiteChrome";
 import ArchiveGrid from "@/components/ArchiveGrid";
-import { ARCHIVE } from "@/data/archive";
+import { getArchiveEntries } from "@/lib/content/queries";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -13,7 +13,8 @@ export const metadata: Metadata = pageMetadata({
     "Films, lectures, essays and published writing by Prof Pitika Ntuli — the Foundation's living record.",
 });
 
-export default function Archive() {
+export default async function Archive() {
+  const entries = await getArchiveEntries();
   return (
     <SiteChrome variant="tinted">
       <section className="page-hero no-pb">
@@ -30,7 +31,7 @@ export default function Archive() {
       <main>
         <section className="archive-section" style={{ padding: "128px 0" }}>
           <div className="container">
-            <ArchiveGrid entries={ARCHIVE} />
+            <ArchiveGrid entries={entries} />
           </div>
         </section>
       </main>

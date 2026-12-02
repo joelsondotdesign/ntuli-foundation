@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ArchiveEntry } from "@/data/archive";
+import type { ArchiveEntry } from "@/lib/content/archive";
 
 const PLAY_ICON = (
   <svg width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden="true">
@@ -101,7 +101,7 @@ export default function ArchiveGrid({ entries }: { entries: ArchiveEntry[] }) {
           <p className="archive-empty">Nothing in this part of the archive yet.</p>
         ) : (
           visible.map((entry, i) => (
-            <button key={entry.title} className="archive-card" data-index={i} type="button" onClick={() => setCurrent(i)}>
+            <button key={entry.kind + entry.title} className="archive-card" data-index={i} type="button" onClick={() => setCurrent(i)}>
               {entry.image ? (
                 <div className="media">
                   <img src={entry.image} alt="" />
@@ -185,11 +185,7 @@ export default function ArchiveGrid({ entries }: { entries: ArchiveEntry[] }) {
                 <span className="kind">{item.kind}</span>
                 <h2>{item.title}</h2>
                 <div className="meta">{item.meta ?? ""}</div>
-                <div className="prose">
-                  {(item.body ?? []).map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
+                <div className="prose" dangerouslySetInnerHTML={{ __html: item.bodyHtml ?? "" }} />
                 {(item.pdf || item.link) && (
                   <div className="overlay-actions">
                     {item.pdf && (
@@ -227,14 +223,6 @@ function OverlayMedia({ item }: { item: ArchiveEntry }) {
   }
   if (item.embed?.provider === "instagram") {
     return <iframe src={`${item.embed.url.replace(/\/?$/, "/")}embed`} title={item.title} allowFullScreen />;
-  }
-  if (item.placeholder) {
-    return (
-      <div className="missing">
-        <strong>Recording not yet uploaded</strong>
-        <span>Add a YouTube or Instagram link to this entry and it will play here.</span>
-      </div>
-    );
   }
   return item.image ? <img src={item.image} alt="" /> : null;
 }

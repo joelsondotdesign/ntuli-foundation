@@ -323,6 +323,7 @@ export interface Event {
  */
 export interface Archive {
   id: number;
+  _order?: string | null;
   type: 'video' | 'writing';
   title: string;
   /**
@@ -621,6 +622,7 @@ export interface EventsSelect<T extends boolean = true> {
  * via the `definition` "archive_select".
  */
 export interface ArchiveSelect<T extends boolean = true> {
+  _order?: T;
   type?: T;
   title?: T;
   creditLine?: T;

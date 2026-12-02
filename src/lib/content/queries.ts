@@ -1,7 +1,9 @@
 import config from "@payload-config";
 import { getPayload, type Payload } from "payload";
+import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
 
 import type { Event, News, SiteSetting, Team } from "../../payload-types";
+import { archiveDocToEntry, newsDocToEntry, type ArchiveEntry } from "./archive";
 import { isUpcoming } from "./format";
 
 /*
@@ -91,4 +93,33 @@ export async function getArticleSlugs(): Promise<string[]> {
     select: { slug: true },
   });
   return res.docs.flatMap((d) => (d.slug ? [d.slug] : []));
+}
+
+type LexicalData = Parameters<typeof convertLexicalToHTML>[0]["data"];
+
+/** Payload's converter escapes text; empty or missing content gives null. */
+function richTextToHtml(data: unknown): string | null {
+  if (!data) return null;
+  const html = convertLexicalToHTML({ data: data as LexicalData });
+  return html.trim() === "" ? null : html;
+}
+
+/** News flagged for the Archive (newest first), then Archive entries in editor order. */
+export async function getArchiveEntries(): Promise<ArchiveEntry[]> {
+  const p = await payload();
+  const [news, archive] = await Promise.all([
+    p.find({
+      collection: "news",
+      where: { alsoInArchive: { equals: true } },
+      sort: "-date",
+      limit: 1000,
+      pagination: false,
+      ...PUBLIC,
+    }),
+    p.find({ collection: "archive", sort: "_order", limit: 1000, pagination: false, ...PUBLIC }),
+  ]);
+  return [
+    ...news.docs.map((d) => newsDocToEntry(d, richTextToHtml(d.body))),
+    ...archive.docs.map((d) => archiveDocToEntry(d, richTextToHtml(d.description))),
+  ];
 }

@@ -13,6 +13,7 @@ import {
   showEventsSection,
   showNewsSection,
   categoryLabel,
+  sastYear,
 } from "./format.ts";
 
 test("siteDate renders in Johannesburg time with a lowercase month", () => {
@@ -106,4 +107,9 @@ test("categoryLabel maps all five categories and falls back safely", () => {
   assert.equal(categoryLabel(null), "");
   assert.equal(categoryLabel(undefined), "");
   assert.equal(categoryLabel("  "), "");
+});
+
+test("sastYear reads the year in Johannesburg time", () => {
+  assert.equal(sastYear("2025-12-31T21:59:59.000Z"), "2025");
+  assert.equal(sastYear("2025-12-31T22:00:00.000Z"), "2026");
 });

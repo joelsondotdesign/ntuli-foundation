@@ -29,6 +29,11 @@ export function siteDate(iso: string): string {
   return `${p.day} ${MONTHS[p.month - 1].toLowerCase()} ${p.year}`;
 }
 
+/** The four-digit year in Johannesburg time. */
+export function sastYear(iso: string): string {
+  return parts(iso).year;
+}
+
 export function eventDateParts(iso: string): { day: string; monthYear: string } {
   const p = parts(iso);
   return { day: p.day, monthYear: `${MONTHS[p.month - 1]} ${p.year}` };
