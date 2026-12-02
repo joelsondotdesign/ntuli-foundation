@@ -19,17 +19,28 @@ import { createHash } from "node:crypto";
  * far worse trade than normalising here.
  *
  * ---------------------------------------------------------------------------
- * BASELINE — as of the Payload 3.94 / Next 16.4.6 upgrade.
+ * BASELINE — as of Phase 3 (pages wired to the CMS), established by a raw
+ * normalised-HTML diff of each route against the pre-Phase-3 build (ffbd528).
  * This is the contract later tasks check against. If a task changes page
  * content on purpose, update these and say so; if they move unexpectedly,
  * that is a regression in visible markup.
  *
- *   /             cc50c681a0f4b2e051af989277f8e0a195362996a88d7d930b64ae4e23fdbbf0
- *   /what-we-do   51ab4413525508cdf590d407edf7422f4c6579fcc4b74a7de0c20162c316a1cb
- *   /our-team     15ff140d77579557e9cdc8bf0236fedd48693a19868a37e836798a4bfe04ce55
- *   /studio       fe00fa84981e64eb2182125c62aacfe061974ab10e3d96298d7a608421e62f54
- *   /news         eb8ce599f3472a5fddd7ae286d30b85e70d72a768d04d853ce70e440e186c05c
- *   /archive      385fa538ff445cf851dab3640c94a02ec2d495ef17f1c54c42218f9c14d53c0b
+ *   /             f14c64900bb3f46e49133c32a575975cf4c7f1c203294ad3496a0c82400ff53d
+ *                 (media src paths; hidden Upcoming events section no longer in the markup)
+ *   /what-we-do   0999a206a4b36a4d8226694b9a1e40da4befb40b2ac1c733e64aa9e9859b5ab9
+ *                 (pre-Phase-3 markup apart from the theme-fixes.css link below)
+ *   /our-team     fe818909531671635cc43ec19b49eb80697f071bc2c987574a10962b0578f28c
+ *                 (media src paths)
+ *   /studio       3a9ca5f6a0757fbecb64e61d823d766faf3adb29328c8cc30ac0e861363e3f2e
+ *                 (pre-Phase-3 markup apart from the theme-fixes.css link below)
+ *   /news         e07f8ee7c1f9ba4715fa5fdaa39a5d030971bf65a3ca9851cf9aad864b4cfff9
+ *                 (media src paths)
+ *   /archive      73a3b75b3fd9d25590458f80aa95e655f1b709071b0efb48f233de570bc275d3
+ *                 (server-rendered from the CMS: the writing cards' titles, meta and text now come from their News stories, in date order; the draft video is absent; media src paths)
+ *   all pages: dark-mode text fixes moved to /assets/css/theme-fixes.css (main.css unchanged) — the only raw-diff lines vs f3984718…, da68ac2a…, b63b2f69…, b1bad6dd…, 5269eaa3…, 2a57c3d8… are its added <link rel="stylesheet"> (plus the preload Next adds for it) and the footer Subscribe link's inline style="color:#ffffff" removed.
+ *
+ * Previous baseline (Payload 3.94 / Next 16.4.6 upgrade): cc50c681…, 51ab4413…,
+ * 15ff140d…, fe00fa84…, eb8ce599…, 385fa538….
  *
  * Why these moved from the Task 2b baseline (0715b85f…, 1f716c62…, bbbf1558…,
  * 9f36880a…, c42b737a…, 6cb61257…) with no page source changed: Next 16.4

@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
+import { storyEditor } from "../lib/richTextEditor";
 
 /**
  * Turns a title into a URL slug. Returns null — never "" — when the title
@@ -43,6 +45,8 @@ export const News: CollectionConfig = {
   },
   versions: { drafts: true },
   hooks: {
+    afterChange: revalidateHooks("news").afterChange,
+    afterDelete: revalidateHooks("news").afterDelete,
     /*
      * Clear whichever side of the link/article choice does not apply, so a
      * document can never carry both a linkUrl and a slug/body at once.
@@ -172,6 +176,14 @@ export const News: CollectionConfig = {
       },
     },
     {
+      name: "linkLabel",
+      type: "text",
+      label: "Button label",
+      admin: {
+        description: "The words on the featured story's button, e.g. View the book. Leave blank for “Read the story” (or “Read the article”).",
+      },
+    },
+    {
       name: "slug",
       type: "text",
       label: "Page address",
@@ -212,6 +224,7 @@ export const News: CollectionConfig = {
       name: "body",
       type: "richText",
       label: "Article",
+      editor: storyEditor,
       admin: {
         condition: (_, siblingData) => siblingData?.storyType === "article",
         description: "The article itself.",
@@ -225,6 +238,16 @@ export const News: CollectionConfig = {
       admin: {
         position: "sidebar",
         description: "One story, shown in both places. For writing that belongs in the permanent record, not press mentions.",
+      },
+    },
+    {
+      name: "creditLine",
+      type: "text",
+      label: "Archive credit line",
+      admin: {
+        position: "sidebar",
+        condition: (_, siblingData) => Boolean(siblingData?.alsoInArchive),
+        description: "The small line under the title in the Archive, e.g. 2026 · Poetry collection · Botsotso. Leave blank to use the year and category.",
       },
     },
     {

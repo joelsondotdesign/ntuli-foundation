@@ -16,6 +16,10 @@ export const metadata: Metadata = {
   twitter: SITE_TWITTER_DEFAULTS,
 };
 
+// Events that pass and the footer year change with time, not with a publish,
+// so refresh the site hourly even when nobody edits anything.
+export const revalidate = 3600;
+
 export const viewport = { themeColor: "#2B2926" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="https://use.typekit.net/kew7yxz.css" />
         <link rel="stylesheet" href="/assets/css/fonts.css" />
         <link rel="stylesheet" href="/assets/css/main.css" />
+        <link rel="stylesheet" href="/assets/css/theme-fixes.css" />
       </head>
       <body>{children}</body>
     </html>

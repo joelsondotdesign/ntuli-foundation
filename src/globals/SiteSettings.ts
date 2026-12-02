@@ -1,5 +1,6 @@
 import type { GlobalConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
 
 const webAddress = (value: string | null | undefined) => checkWebAddress(value);
 
@@ -7,6 +8,7 @@ export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   label: "Site settings",
   admin: { group: "Settings", hideAPIURL: true },
+  hooks: { afterChange: revalidateHooks("site-settings").afterChange },
   access: {
     read: () => true,
     update: ({ req: { user } }) => Boolean(user),

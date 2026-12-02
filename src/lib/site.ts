@@ -48,6 +48,7 @@ export function pageMetadata({
   path,
   ogDescription,
   twitterDescription,
+  ogImage,
 }: {
   /** Page `<title>`, also used verbatim as og:title / twitter:title. */
   title: string;
@@ -59,6 +60,8 @@ export function pageMetadata({
   ogDescription?: string;
   /** twitter:description, when it differs from og:description. Defaults to og:description. */
   twitterDescription?: string;
+  /** Share image for og:image / twitter:image. Defaults to the site's portal mark. */
+  ogImage?: { url: string; width?: number; height?: number; alt: string };
 }): Metadata {
   return {
     title,
@@ -69,12 +72,12 @@ export function pageMetadata({
       title,
       description: ogDescription ?? description,
       url: path,
-      images: [SITE_OG_IMAGE],
+      images: [ogImage ?? SITE_OG_IMAGE],
     },
     twitter: {
       ...SITE_TWITTER_DEFAULTS,
       description: twitterDescription ?? ogDescription ?? description,
-      images: [SITE_TWITTER_IMAGE],
+      images: [ogImage ? { url: ogImage.url, alt: ogImage.alt } : SITE_TWITTER_IMAGE],
     },
   };
 }

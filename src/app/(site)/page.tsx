@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteChrome from "@/components/SiteChrome";
+import NewsRow from "@/components/NewsRow";
 import { SITE, pageMetadata } from "@/lib/site";
+import { getSettings, getHomeNews, getUpcomingEvents } from "@/lib/content/queries";
+import {
+  eventDateParts,
+  eventWhere,
+  isBlank,
+  showEventsSection,
+  showNewsSection,
+} from "@/lib/content/format";
 
 export const metadata: Metadata = pageMetadata({
   title: "Ntuli Foundation | Art, Philosophy & African Indigenous Knowledge",
@@ -14,7 +23,8 @@ export const metadata: Metadata = pageMetadata({
     "A living portal into African Indigenous Knowledge Systems — grounded in the work of Prof Pitika Ntuli.",
 });
 
-export default function Home() {
+export default async function Home() {
+  const [settings, news, events] = await Promise.all([getSettings(), getHomeNews(), getUpcomingEvents()]);
   return (
     <SiteChrome>
       <main>
@@ -184,83 +194,56 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Upcoming events — temporarily hidden until real dates are confirmed.
-             Remove the `hidden` attribute below to bring the section back. */}
-        <section className="events" id="events" hidden>
-          <div className="container">
-            <div className="head">
-              <div>
-                <span className="eyebrow">Upcoming events</span>
-                <h2 className="h2 navy">Come and stand in the room.</h2>
+        {showEventsSection(settings.showHomeEvents, events.length) && (
+          <section className="events" id="events">
+            <div className="container">
+              <div className="head">
+                <div>
+                  <span className="eyebrow">Upcoming events</span>
+                  <h2 className="h2 navy">Come and stand in the room.</h2>
+                </div>
+                {!isBlank(settings.email) && (
+                  <a className="text-link" href={`mailto:${settings.email!.trim()}?subject=Events`}>Enquire about a date <span className="arrow">→</span></a>
+                )}
               </div>
-              <a className="text-link" href="mailto:info@ntulifoundation.org?subject=Events">Enquire about a date <span className="arrow">→</span></a>
-            </div>
 
-            <div className="event-row reveal">
-              <div className="event-date"><span className="day">15</span><span className="month">Aug 2026</span></div>
-              <div className="event-body">
-                <h3>Studio walkthrough: the great hall of making</h3>
-                <p className="where">146 10th Road, Kew, Johannesburg · 10:00</p>
-              </div>
-              <a className="btn btn-outline event-cta" href="mailto:info@ntulifoundation.org?subject=Studio%20walkthrough%20booking">Book a place</a>
+              {events.map((ev) => {
+                const d = eventDateParts(ev.startDate);
+                return (
+                  <div className="event-row reveal" key={ev.id}>
+                    <div className="event-date"><span className="day">{d.day}</span><span className="month">{d.monthYear}</span></div>
+                    <div className="event-body">
+                      <h3>{ev.title}</h3>
+                      <p className="where">{eventWhere(ev.location, ev.startDate)}</p>
+                    </div>
+                    {ev.actionType === "button" && (
+                      <a className="btn btn-outline event-cta" href={ev.actionUrl ?? undefined}>{ev.actionLabel}</a>
+                    )}
+                    {ev.actionType === "label" && <span className="status event-cta">{ev.actionLabel}</span>}
+                  </div>
+                );
+              })}
             </div>
-
-            <div className="event-row reveal">
-              <div className="event-date"><span className="day">12</span><span className="month">Sep 2026</span></div>
-              <div className="event-body">
-                <h3>School art lab: hands in the material</h3>
-                <p className="where">The teaching floor, Kew · Schools programme</p>
-              </div>
-              <span className="status event-cta">By invitation</span>
-            </div>
-
-            <div className="event-row reveal">
-              <div className="event-date"><span className="day">03</span><span className="month">Oct 2026</span></div>
-              <div className="event-body">
-                <h3>Archival training: preserving a community collection</h3>
-                <p className="where">The archive room, Kew · Applications open</p>
-              </div>
-              <a className="btn btn-outline event-cta" href="mailto:info@ntulifoundation.org?subject=Archival%20training%20application">Apply</a>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Latest */}
-        <section className="latest">
-          <div className="container">
-            <div className="head">
-              <div>
-                <span className="eyebrow">Latest</span>
-                <h2 className="h2 navy">From the threshold</h2>
+        {showNewsSection(settings.showHomeNews, news.length) && (
+          <section className="latest">
+            <div className="container">
+              <div className="head">
+                <div>
+                  <span className="eyebrow">Latest</span>
+                  <h2 className="h2 navy">From the threshold</h2>
+                </div>
+                <Link className="text-link" href="/news" prefetch={false}>All news <span className="arrow">→</span></Link>
               </div>
-              <Link className="text-link" href="/news" prefetch={false}>All news <span className="arrow">→</span></Link>
+              {news.map((n) => (
+                <NewsRow story={n} key={n.id} />
+              ))}
             </div>
-            <a className="news-row reveal" href="https://www.amazon.fr/-/en/Pitika-Ntuli/dp/0639878504" target="_blank" rel="noopener">
-              <div className="thumb"><img src="/assets/img/news-book.jpg" alt="Palestine in My Heart — book cover" /></div>
-              <div>
-                <div className="meta"><span>30 apr 2026</span><span className="chip">Book</span></div>
-                <h3>Palestine in My Heart: a new poetry collection by Pitika Ntuli</h3>
-              </div>
-              <span className="go" aria-hidden="true">→</span>
-            </a>
-            <a className="news-row reveal" href="https://themelrosegallery.com/viewing-room/49-junkyard-dogs-with-pitika-ntuli-and-willie-bester/" target="_blank" rel="noopener">
-              <div className="thumb"><img src="/assets/img/news-junkyard.webp" alt="Junkyard Dogs — sculpture from the exhibition" /></div>
-              <div>
-                <div className="meta"><span>26 apr 2026</span><span className="chip">Exhibition</span></div>
-                <h3>Junkyard Dogs: Pitika Ntuli and Willie Bester turn waste into witness</h3>
-              </div>
-              <span className="go" aria-hidden="true">→</span>
-            </a>
-            <a className="news-row reveal" href="http://web.sabc.co.za/sabc/home/channelafrica/news/details?id=753e6f0e-8657-4dfc-afcf-3ad3aaf99c82&title=SA%20has%20betrayed%20Freedom%20Charter:%20Professor%20%C2%A0" target="_blank" rel="noopener">
-              <div className="thumb"><img src="/assets/img/news-freedom.jpg" alt="Prof Pitika Ntuli speaking on the Freedom Charter" /></div>
-              <div>
-                <div className="meta"><span>20 apr 2026</span><span className="chip">Opinion</span></div>
-                <h3>Freedom Charter at 70: Prof Pitika Ntuli says its value has been lost</h3>
-              </div>
-              <span className="go" aria-hidden="true">→</span>
-            </a>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
     </SiteChrome>
   );

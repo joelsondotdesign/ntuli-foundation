@@ -2,6 +2,8 @@ import type { CollectionConfig } from "payload";
 import { parseYouTube } from "@/lib/youtube";
 import { parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
+import { revalidateHooks } from "../lib/content/revalidate";
+import { storyEditor } from "../lib/richTextEditor";
 
 export const Archive: CollectionConfig = {
   slug: "archive",
@@ -13,6 +15,7 @@ export const Archive: CollectionConfig = {
     description: "Films, lectures, essays and published writing. Videos and writing are filtered separately on the site.",
     group: "Content",
   },
+  orderable: true,
   versions: { drafts: true },
   access: {
     read: ({ req: { user } }) => Boolean(user) || { _status: { equals: "published" } },
@@ -44,8 +47,13 @@ export const Archive: CollectionConfig = {
         condition: (_, siblingData) => siblingData?.type === "video",
         description: "Paste the whole address from the YouTube page, including any start time. For example: https://www.youtube.com/watch?v=EQwz7M7ZlqM&t=44s",
       },
-      validate: (value: string | null | undefined) => {
-        if (!value) return true;
+      validate: (value: string | null | undefined, { siblingData }: { siblingData: Record<string, unknown> }) => {
+        if (!value) {
+          // Drafts skip validation, so this only guards publishing.
+          const instagram = typeof siblingData?.instagramUrl === "string" ? siblingData.instagramUrl.trim() : "";
+          if (siblingData?.type === "video" && !instagram) return "Add a YouTube or Instagram address before publishing this video.";
+          return true;
+        }
         return parseYouTube(value) ? true : "That does not look like a YouTube address. Copy it from your browser's address bar.";
       },
     },
@@ -69,7 +77,7 @@ export const Archive: CollectionConfig = {
         description: "The picture shown on the card. Optional for a video with a YouTube address — leave it blank and the thumbnail is taken from YouTube automatically.",
       },
     },
-    { name: "description", type: "richText" },
+    { name: "description", type: "richText", editor: storyEditor },
     {
       name: "pdf",
       type: "upload",
@@ -112,6 +120,8 @@ export const Archive: CollectionConfig = {
     },
   ],
   hooks: {
+    afterChange: revalidateHooks("archive").afterChange,
+    afterDelete: revalidateHooks("archive").afterDelete,
     /*
      * Every field below is read straight off `data`, with NO
      * `?? originalDoc?.x` fallback. That is deliberate, and it is the opposite

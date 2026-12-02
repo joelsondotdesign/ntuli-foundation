@@ -1,0 +1,141 @@
+/* ============================================================
+   On-site articles (/news/<slug>) — loaded by that page only.
+   Uses main.css's custom properties, so it follows the dark
+   theme with no rules of its own. No new colours.
+   ============================================================ */
+
+/* ---------- hero: meta line under the standfirst ---------- */
+
+/* the way back is a link, so navy like the foot link: ochre fails AA on bone */
+.article-hero .article-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--navy);
+}
+.article-up .arrow { transition: transform 0.25s ease; }
+.article-up:hover .arrow { transform: translateX(-4px); }
+
+.article-hero .display { max-width: 22ch; text-wrap: balance; }
+.article-hero p.lead { font-size: 19px; line-height: 1.6; }
+.article-hero .meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  font-size: 15px;
+}
+
+/* ---------- the one image ---------- */
+
+.article { padding: 96px 0 128px; }
+
+.article-image { margin: 0 0 80px; }
+.article-image img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 24px;
+  background: var(--bone-soft);
+}
+/* a book cover or portrait photo would fill the screen at full width */
+.article-image.is-portrait img { width: auto; max-width: 100%; max-height: 640px; aspect-ratio: auto; }
+
+/* ---------- the reading column ---------- */
+
+.article-body {
+  max-width: 66ch;
+  font-size: 18px;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.article-body > * + * { margin-top: 24px; }
+
+.article-body h2 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  margin-top: 64px;
+}
+.article-body h3 {
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--navy);
+  margin-top: 48px;
+}
+.article-body h4 { font-size: 18px; color: var(--navy); margin-top: 40px; }
+.article-body h2 + *, .article-body h3 + *, .article-body h4 + * { margin-top: 14px; }
+
+.article-body strong { font-weight: 600; }
+
+/* navy, not ochre: ochre text fails AA on the light ground */
+.article-body a {
+  color: var(--navy);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease;
+}
+.article-body a:hover { text-decoration-color: var(--ochre); text-decoration-thickness: 2px; }
+
+.article-body blockquote {
+  margin: 48px 0;
+  padding: 4px 0 4px 28px;
+  border-left: 2px solid var(--ochre);
+  font-size: 22px;
+  line-height: 1.55;
+  font-style: italic;
+  color: var(--navy);
+}
+.article-body blockquote + * { margin-top: 0; }
+
+.article-body ul,
+.article-body ol { padding-left: 1.4em; }
+.article-body ul { list-style: disc; }
+.article-body ol { list-style: decimal; }
+.article-body li + li { margin-top: 8px; }
+.article-body li::marker { color: var(--navy); }
+.article-body ul ul,
+.article-body ol ol { margin-top: 8px; }
+
+.article-body picture,
+.article-body img { display: block; margin: 40px 0; }
+.article-body picture img { margin: 0; }
+.article-body img { width: 100%; height: auto; border-radius: 16px; }
+
+.article-body hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 56px 0;
+}
+
+.article-body code {
+  font-size: 0.9em;
+  background: var(--bone-soft);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* ---------- way back ---------- */
+
+.article-back {
+  margin-top: 72px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  max-width: 66ch;
+  font-size: 18px;
+}
+.article-back:hover .arrow { transform: translateX(-4px); }
+
+@media (max-width: 640px) {
+  .article { padding: 64px 0 96px; }
+  .article-image { margin-bottom: 56px; }
+  .article-image img { border-radius: 16px; aspect-ratio: 4 / 3; }
+  .article-body h2 { margin-top: 48px; }
+  .article-body blockquote { font-size: 20px; padding-left: 20px; }
+}
