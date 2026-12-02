@@ -3,6 +3,7 @@ import { parseYouTube } from "@/lib/youtube";
 import { parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { storyEditor } from "../lib/richTextEditor";
 
 export const Archive: CollectionConfig = {
   slug: "archive",
@@ -76,7 +77,7 @@ export const Archive: CollectionConfig = {
         description: "The picture shown on the card. Optional for a video with a YouTube address — leave it blank and the thumbnail is taken from YouTube automatically.",
       },
     },
-    { name: "description", type: "richText" },
+    { name: "description", type: "richText", editor: storyEditor },
     {
       name: "pdf",
       type: "upload",

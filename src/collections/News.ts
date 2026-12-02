@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { storyEditor } from "../lib/richTextEditor";
 
 /**
  * Turns a title into a URL slug. Returns null — never "" — when the title
@@ -223,6 +224,7 @@ export const News: CollectionConfig = {
       name: "body",
       type: "richText",
       label: "Article",
+      editor: storyEditor,
       admin: {
         condition: (_, siblingData) => siblingData?.storyType === "article",
         description: "The article itself.",

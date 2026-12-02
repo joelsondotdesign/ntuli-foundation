@@ -1,10 +1,12 @@
 import config from "@payload-config";
 import { getPayload, type Payload } from "payload";
-import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
+import type { SerializedAutoLinkNode, SerializedLinkNode } from "@payloadcms/richtext-lexical";
+import { convertLexicalToHTML, type HTMLConverter, type HTMLConvertersFunction } from "@payloadcms/richtext-lexical/html";
 
 import type { Event, News, SiteSetting, Team } from "../../payload-types";
 import { archiveDocToEntry, newsDocToEntry, type ArchiveEntry } from "./archive";
 import { isUpcoming } from "./format";
+import { linkHref } from "./richtext";
 
 /*
  * The only module public pages use to read Payload. Every call runs with
@@ -97,10 +99,30 @@ export async function getArticleSlugs(): Promise<string[]> {
 
 type LexicalData = Parameters<typeof convertLexicalToHTML>[0]["data"];
 
+const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Same links as the article page: sanitised, internal ones resolved, unresolvable ones as plain text. */
+const link: HTMLConverter<SerializedLinkNode | SerializedAutoLinkNode> = ({ node, nodesToHTML, providedStyleTag }) => {
+  const children = nodesToHTML({ nodes: node.children }).join("");
+  const href = linkHref(node.fields);
+  if (!href) return children;
+  const newTab = node.fields.newTab ? ' rel="noopener noreferrer" target="_blank"' : "";
+  return `<a${providedStyleTag} href="${escapeAttr(href)}"${newTab}>${children}</a>`;
+};
+
+const htmlConverters: HTMLConvertersFunction = ({ defaultConverters }) => ({
+  ...defaultConverters,
+  link,
+  autolink: link,
+  // Backstop for content the editor no longer offers (e.g. a Relationship
+  // block): render nothing rather than the words "unknown node".
+  unknown: () => "",
+});
+
 /** Payload's converter escapes text; empty or missing content gives null. */
 function richTextToHtml(data: unknown): string | null {
   if (!data) return null;
-  const html = convertLexicalToHTML({ data: data as LexicalData });
+  const html = convertLexicalToHTML({ data: data as LexicalData, converters: htmlConverters });
   return html.trim() === "" ? null : html;
 }
 

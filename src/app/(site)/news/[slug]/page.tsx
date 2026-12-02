@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { LinkJSXConverter, RichText, type JSXConvertersFunction } from "@payloadcms/richtext-lexical/react";
+import type { SerializedAutoLinkNode, SerializedLinkNode } from "@payloadcms/richtext-lexical";
+import { RichText, type JSXConverter, type JSXConvertersFunction } from "@payloadcms/richtext-lexical/react";
 import SiteChrome from "@/components/SiteChrome";
 import { pageMetadata } from "@/lib/site";
 import { getArticle, getArticleSlugs } from "@/lib/content/queries";
 import { categoryLabel, focalStyle, siteDate } from "@/lib/content/format";
+import { linkHref } from "@/lib/content/richtext";
 import type { Media, News } from "@/payload-types";
 
 // An article published after the build renders on its first visit, then is
@@ -40,27 +42,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-// Links an editor makes to another document in the CMS ("internal" links).
+/*
+ * Links are resolved and sanitised in one place (src/lib/content/richtext.ts),
+ * shared with the Archive overlay. Payload's own JSX link converter does not
+ * sanitise, so an editor-supplied javascript: or data: address could render.
+ * A link that cannot be resolved shows its words without a link.
+ */
+const link: JSXConverter<SerializedLinkNode | SerializedAutoLinkNode> = ({ node, nodesToJSX }) => {
+  const children = nodesToJSX({ nodes: node.children });
+  const href = linkHref(node.fields);
+  if (!href) return <>{children}</>;
+  return node.fields.newTab ? (
+    <a href={href} rel="noopener noreferrer" target="_blank">{children}</a>
+  ) : (
+    <a href={href}>{children}</a>
+  );
+};
+
 const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
   ...defaultConverters,
-  ...LinkJSXConverter({
-    internalDocToHref: ({ linkNode }) => {
-      const doc = linkNode.fields.doc;
-      const value = doc && typeof doc.value === "object" ? (doc.value as Partial<News>) : null;
-      switch (doc?.relationTo) {
-        case "news":
-          if (value?.storyType === "article" && value.slug) return `/news/${value.slug}`;
-          if (value?.storyType === "link" && value.linkUrl) return value.linkUrl;
-          return "/news";
-        case "archive":
-          return "/archive";
-        case "team":
-          return "/our-team";
-        default:
-          return "/";
-      }
-    },
-  }),
+  link,
+  autolink: link,
+  // Backstop for content the editor no longer offers (e.g. a Relationship
+  // block): render nothing rather than the words "unknown node".
+  unknown: () => null,
 });
 
 export default async function Article({ params }: Props) {
