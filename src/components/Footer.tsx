@@ -100,7 +100,8 @@ export default function Footer({ settings }: { settings: Partial<SiteSetting> })
               <div className="k">Newsletter</div>
               {!isBlank(newsletterLabel) && <ul><li>{newsletterTrim}</li></ul>}
               {hasEmail && (
-                <a className="subscribe" href={`mailto:${emailTrim}?subject=Subscribe`}>
+                // The footer stays dark in both themes, but main.css colours this var(--white), which dark mode flips to near-black; pin light mode's #ffffff.
+                <a className="subscribe" href={`mailto:${emailTrim}?subject=Subscribe`} style={{ color: "#ffffff" }}>
                   Subscribe <span aria-hidden="true">→</span>
                 </a>
               )}

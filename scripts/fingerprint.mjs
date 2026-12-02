@@ -25,18 +25,19 @@ import { createHash } from "node:crypto";
  * content on purpose, update these and say so; if they move unexpectedly,
  * that is a regression in visible markup.
  *
- *   /             13cc6d09de41da0e637a6c8b0c9aedfa5c8e9643923c6ee3bb96b6163c9894a2
+ *   /             f3984718d38f0c11b3534db56b45e10660df019a79dfd00ba49beb1e0c1ddae1
  *                 (media src paths; hidden Upcoming events section no longer in the markup)
- *   /what-we-do   51ab4413525508cdf590d407edf7422f4c6579fcc4b74a7de0c20162c316a1cb
- *                 (unchanged from the pre-Phase-3 baseline)
- *   /our-team     9737261f955ba24df966b4e4303fad01e62925fe49ae9094758e47d7123191b4
+ *   /what-we-do   da68ac2a7e701191bfff38b6726cf72fcb5738c4c16e975651098155b5ae7ed4
+ *                 (pre-Phase-3 markup apart from the footer Subscribe style below)
+ *   /our-team     b63b2f69ba9ab6185a85aaeeab717252fc018101b83ff15d873331be8c667503
  *                 (media src paths)
- *   /studio       fe00fa84981e64eb2182125c62aacfe061974ab10e3d96298d7a608421e62f54
- *                 (unchanged from the pre-Phase-3 baseline)
- *   /news         26c18828f282f597a7e53846294c89bd089ea3f78de1210328b1d52f84899ff6
+ *   /studio       b1bad6dd7ba573e524564ac2725d0c726acb750b8aab5d7b0a4b2bf1e823c8c9
+ *                 (pre-Phase-3 markup apart from the footer Subscribe style below)
+ *   /news         5269eaa3616d4598e0884b17281b92fad91f40b572b9a6fab96a27aa82cd7936
  *                 (media src paths)
- *   /archive      68bb053c940c232cf32e18e93d05844b1f98733a3a49c4f60f5c2541a278efd8
+ *   /archive      2a57c3d8eea15c054fbbe567bce8344f19820b624e98015941e564f9f80b0941
  *                 (server-rendered from the CMS: the writing cards' titles, meta and text now come from their News stories, in date order; the draft video is absent; media src paths)
+ *   all pages: footer Subscribe link keeps a light colour in dark mode (inline style="color:#ffffff"; main.css unchanged) — the only raw-diff line vs 13cc6d09…, 51ab4413…, 9737261f…, fe00fa84…, 26c18828…, 68bb053c….
  *
  * Previous baseline (Payload 3.94 / Next 16.4.6 upgrade): cc50c681…, 51ab4413…,
  * 15ff140d…, fe00fa84…, eb8ce599…, 385fa538….
