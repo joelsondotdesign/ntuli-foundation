@@ -36,17 +36,18 @@ export function pathsFor(kind: Revalidatable, doc: Doc, prev?: Doc | null): stri
  * Never throws: hooks also run from `payload run` scripts, where Next's
  * cache is absent and revalidatePath throws.
  */
-export function revalidate(paths: string[] | "all"): void {
+export async function revalidate(paths: string[] | "all"): Promise<void> {
   // Imported lazily so this module also loads outside Next (unit tests,
   // `payload run` scripts), where next/cache is unavailable or throws.
-  void import("next/cache")
-    .then(({ revalidatePath }) => {
-      if (paths === "all") revalidatePath("/", "layout");
-      else for (const p of paths) revalidatePath(p);
-    })
-    .catch((err) => {
-      console.warn("[revalidate] skipped:", err instanceof Error ? err.message : err);
-    });
+  // Awaited by the hooks: Next flushes pending revalidations once the route
+  // handler returns, so a revalidatePath call made after that is lost.
+  try {
+    const { revalidatePath } = await import("next/cache");
+    if (paths === "all") revalidatePath("/", "layout");
+    else for (const p of paths) revalidatePath(p);
+  } catch (err) {
+    console.warn("[revalidate] skipped:", err instanceof Error ? err.message : err);
+  }
 }
 
 type Ctx = { context?: Record<string, unknown> };
@@ -56,15 +57,15 @@ export function revalidateHooks(kind: Revalidatable): {
   afterChange: CollectionAfterChangeHook[] & GlobalAfterChangeHook[];
   afterDelete: CollectionAfterDeleteHook[];
 } {
-  const afterChange: CollectionAfterChangeHook & GlobalAfterChangeHook = ({ doc, previousDoc, req }) => {
+  const afterChange: CollectionAfterChangeHook & GlobalAfterChangeHook = async ({ doc, previousDoc, req }) => {
     if (skipped(req)) return doc;
-    revalidate(pathsFor(kind, doc as Doc, previousDoc as Doc | undefined));
+    await revalidate(pathsFor(kind, doc as Doc, previousDoc as Doc | undefined));
     return doc;
   };
-  const afterDelete: CollectionAfterDeleteHook = ({ doc, req }) => {
+  const afterDelete: CollectionAfterDeleteHook = async ({ doc, req }) => {
     if (skipped(req)) return doc;
     // No previousDoc on delete: the deleted doc is the previous state.
-    revalidate(pathsFor(kind, doc as Doc, doc as Doc));
+    await revalidate(pathsFor(kind, doc as Doc, doc as Doc));
     return doc;
   };
   return { afterChange: [afterChange], afterDelete: [afterDelete] };
