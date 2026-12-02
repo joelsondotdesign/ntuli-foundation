@@ -25,19 +25,19 @@ import { createHash } from "node:crypto";
  * content on purpose, update these and say so; if they move unexpectedly,
  * that is a regression in visible markup.
  *
- *   /             f3984718d38f0c11b3534db56b45e10660df019a79dfd00ba49beb1e0c1ddae1
+ *   /             f14c64900bb3f46e49133c32a575975cf4c7f1c203294ad3496a0c82400ff53d
  *                 (media src paths; hidden Upcoming events section no longer in the markup)
- *   /what-we-do   da68ac2a7e701191bfff38b6726cf72fcb5738c4c16e975651098155b5ae7ed4
- *                 (pre-Phase-3 markup apart from the footer Subscribe style below)
- *   /our-team     b63b2f69ba9ab6185a85aaeeab717252fc018101b83ff15d873331be8c667503
+ *   /what-we-do   0999a206a4b36a4d8226694b9a1e40da4befb40b2ac1c733e64aa9e9859b5ab9
+ *                 (pre-Phase-3 markup apart from the theme-fixes.css link below)
+ *   /our-team     fe818909531671635cc43ec19b49eb80697f071bc2c987574a10962b0578f28c
  *                 (media src paths)
- *   /studio       b1bad6dd7ba573e524564ac2725d0c726acb750b8aab5d7b0a4b2bf1e823c8c9
- *                 (pre-Phase-3 markup apart from the footer Subscribe style below)
- *   /news         5269eaa3616d4598e0884b17281b92fad91f40b572b9a6fab96a27aa82cd7936
+ *   /studio       3a9ca5f6a0757fbecb64e61d823d766faf3adb29328c8cc30ac0e861363e3f2e
+ *                 (pre-Phase-3 markup apart from the theme-fixes.css link below)
+ *   /news         e07f8ee7c1f9ba4715fa5fdaa39a5d030971bf65a3ca9851cf9aad864b4cfff9
  *                 (media src paths)
- *   /archive      2a57c3d8eea15c054fbbe567bce8344f19820b624e98015941e564f9f80b0941
+ *   /archive      73a3b75b3fd9d25590458f80aa95e655f1b709071b0efb48f233de570bc275d3
  *                 (server-rendered from the CMS: the writing cards' titles, meta and text now come from their News stories, in date order; the draft video is absent; media src paths)
- *   all pages: footer Subscribe link keeps a light colour in dark mode (inline style="color:#ffffff"; main.css unchanged) — the only raw-diff line vs 13cc6d09…, 51ab4413…, 9737261f…, fe00fa84…, 26c18828…, 68bb053c….
+ *   all pages: dark-mode text fixes moved to /assets/css/theme-fixes.css (main.css unchanged) — the only raw-diff lines vs f3984718…, da68ac2a…, b63b2f69…, b1bad6dd…, 5269eaa3…, 2a57c3d8… are its added <link rel="stylesheet"> (plus the preload Next adds for it) and the footer Subscribe link's inline style="color:#ffffff" removed.
  *
  * Previous baseline (Payload 3.94 / Next 16.4.6 upgrade): cc50c681…, 51ab4413…,
  * 15ff140d…, fe00fa84…, eb8ce599…, 385fa538….
