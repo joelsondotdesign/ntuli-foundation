@@ -1,0 +1,23 @@
+/* ============================================================
+   Dark-theme text fixes, loaded straight after main.css.
+
+   main.css colours a few pieces of text var(--white). They sit on
+   grounds that stay dark in BOTH themes — the navy Donate panel,
+   the footer, the Archive overlay's backdrop — but dark mode
+   redefines --white as #161310 (main.css, [data-theme="dark"]),
+   which turns that text near-black on near-black. These rules put
+   back the #ffffff it has in light mode.
+
+   main.css is left untouched on purpose. Every rule here starts
+   with [data-theme="dark"], so light mode cannot change.
+   ============================================================ */
+
+/* Home page, Donate panel: "Volunteer with us" */
+[data-theme="dark"] .btn-outline.on-navy { color: #ffffff; }
+[data-theme="dark"] .btn-outline.on-navy:hover { border-color: #ffffff; }
+
+/* Footer: the Newsletter "Subscribe" link */
+[data-theme="dark"] .footer .subscribe { color: #ffffff; }
+
+/* Archive overlay: the "3 of 12" counter */
+[data-theme="dark"] .overlay-count { color: #ffffff; }
