@@ -3,11 +3,11 @@
 // the client pieces. "People with access" only appears for Admins — Payload's
 // visibleEntities already drops collections whose admin.hidden says so.
 import type { CollectionSlug, GlobalSlug, ServerProps } from "payload";
-import { ExternalLink, House, Images, LibraryBig, LogOut, Newspaper, CalendarDays, SlidersHorizontal, Users } from "lucide-react";
+import { Contact, ExternalLink, House, Images, LibraryBig, LogOut, Newspaper, CalendarDays, SlidersHorizontal, Users } from "lucide-react";
 import NavShell from "./NavShell";
 import NavLinks, { type NavSection } from "./NavLinks";
 
-const COUNTED = ["news", "events", "archive"] as const;
+const COUNTED = ["news", "events", "archive", "team"] as const;
 
 export default async function Nav({ payload, user, visibleEntities }: ServerProps) {
   const admin = payload.config.routes.admin;
@@ -28,6 +28,7 @@ export default async function Nav({ payload, user, visibleEntities }: ServerProp
         sees("news") && { href: `${admin}/collections/news`, label: "News", icon: <Newspaper aria-hidden />, count: counts.news },
         sees("events") && { href: `${admin}/collections/events`, label: "Events", icon: <CalendarDays aria-hidden />, count: counts.events },
         sees("archive") && { href: `${admin}/collections/archive`, label: "Archive", icon: <LibraryBig aria-hidden />, count: counts.archive },
+        sees("team") && { href: `${admin}/collections/team`, label: "Our team", icon: <Contact aria-hidden />, count: counts.team },
       ].filter(Boolean) as NavSection["items"],
     },
     {

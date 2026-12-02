@@ -72,6 +72,7 @@ export interface Config {
     news: News;
     events: Event;
     archive: Archive;
+    team: Team;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +85,7 @@ export interface Config {
     news: NewsSelect<false> | NewsSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
     archive: ArchiveSelect<false> | ArchiveSelect<true>;
+    team: TeamSelect<false> | TeamSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -373,6 +375,36 @@ export interface Archive {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Everyone on the Our team page, founders included. Drag the rows to change the order they appear in.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team".
+ */
+export interface Team {
+  id: number;
+  _order?: string | null;
+  name: string;
+  /**
+   * Shown under the name, e.g. “Executive Director”.
+   */
+  role: string;
+  /**
+   * Two or three sentences — up to 400 characters, so the cards stay even.
+   */
+  bio: string;
+  /**
+   * Which section of the page they appear in.
+   */
+  group: 'founders' | 'team';
+  /**
+   * Shown in a wide frame (about 7 by 5), so landscape photos work best. To keep a face in frame: open the image, choose “Edit Image”, and drag the focal point onto the face.
+   */
+  photo: number | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -415,6 +447,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'archive';
         value: number | Archive;
+      } | null)
+    | ({
+        relationTo: 'team';
+        value: number | Team;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -587,6 +623,21 @@ export interface ArchiveSelect<T extends boolean = true> {
   linkLabel?: T;
   embed?: T;
   thumbnailUrl?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team_select".
+ */
+export interface TeamSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  role?: T;
+  bio?: T;
+  group?: T;
+  photo?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

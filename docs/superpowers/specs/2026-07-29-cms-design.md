@@ -30,13 +30,16 @@ The client can, without a developer:
   article hosted on the site
 - Add and remove **upcoming events**
 - Add **archive** entries — YouTube videos and writing, with PDFs
+- Edit **Our team** — add, remove and reorder people (founders and team), with photo,
+  role and bio *(added 2026-12-02)*
 - Change **site settings** — contact details, social links, footer text
 - **Show or hide** certain page sections
 - **Manage who else has access** to the admin
 
 ## Non-goals
 
-- Editing structural page copy (hero, About, What we do, UBuSuSu, Our team, Studio).
+- Editing structural page copy (hero, About, What we do, UBuSuSu, Studio, and the Our
+  team page's own heading and intro — the people on it are editable, see Goals).
   These stay hard-coded and change on request. Making every heading editable triples the
   build and hands a non-technical user enough rope to break pages they touch twice a year.
 - An events archive. Past events drop off the site entirely.
@@ -169,6 +172,20 @@ The archive page renders **server-side**, merging Archive entries with News item
 `assets/js/archive.js` is retired once its seven entries are migrated. Its rendering logic
 is replaced by server-rendered markup; its overlay/lightbox behaviour (keyboard
 navigation, prev/next, focus handling) is ported into a client component and kept.
+
+### Our team *(added 2026-12-02)*
+
+| Field | Notes |
+|---|---|
+| Name | |
+| Role | Shown under the name |
+| Bio | Plain text, up to 400 characters so cards stay even (longest today ~350) |
+| Group | The founders / The team — the page's two sections |
+| Photo | Required image, alt text from the media library; cropped to the page's 1035:739 frame, focal point respected |
+| Order | Drag-and-drop in the list (`orderable`) |
+
+Draft/Published like every other type. An empty group hides its section. Both groups are
+editable: hard-coding the founders would still need a developer to fix a typo in a bio.
 
 ### Site settings (global)
 

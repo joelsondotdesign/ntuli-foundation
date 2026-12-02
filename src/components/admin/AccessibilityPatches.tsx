@@ -22,6 +22,14 @@ const fieldLabel = (el: Element) =>
     ?.textContent?.replace(/\*\s*$/, "")
     .trim();
 
+/** A list row's title: its link (Payload links the title column), else the
+ *  first cell with text that isn't the drag handle or the checkbox. */
+const rowTitle = (row: Element) =>
+  (
+    row.querySelector("a")?.textContent ??
+    [...row.querySelectorAll("td:not(.cell-_select):not(.cell-_dragHandle)")].find((td) => td.textContent?.trim())?.textContent
+  )?.trim();
+
 const name = (el: Element, label: string | undefined | null) => {
   if (label && !el.getAttribute("aria-label")?.trim()) el.setAttribute("aria-label", label);
 };
@@ -48,8 +56,20 @@ function patch(root: ParentNode) {
   // List pages: row-selection checkboxes carry aria-label="".
   root.querySelectorAll(".table thead .cell-_select input[type=checkbox]").forEach((el) => name(el, "Select all rows"));
   root.querySelectorAll(".table tbody tr").forEach((row) => {
-    const title = row.querySelector("td:not(.cell-_select) a, td:not(.cell-_select)")?.textContent?.trim();
+    const title = rowTitle(row);
     row.querySelectorAll(".cell-_select input[type=checkbox]").forEach((el) => name(el, title ? `Select “${title}”` : "Select row"));
+
+    // Orderable lists (Our team): the drag handle has no name, and nests a
+    // second role="button" tabindex="0" inside itself — two tab stops for one
+    // control. The outer element is the real one (it receives the keyboard
+    // pick-up: Space, arrows, Space), so name it and demote the inner one.
+    row.querySelectorAll(".cell-_dragHandle [aria-roledescription='sortable']").forEach((handle) => {
+      name(handle, title ? `Reorder “${title}”` : "Reorder");
+      handle.querySelectorAll(".sort-row[role='button']").forEach((inner) => {
+        inner.removeAttribute("role");
+        inner.removeAttribute("tabindex");
+      });
+    });
   });
 
   // Inputs whose <label> isn't associated with them.

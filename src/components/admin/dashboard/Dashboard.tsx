@@ -6,7 +6,7 @@
 // (admin.components.views.dashboard). Reads with the signed-in person's own
 // access, so it can never show them something they couldn't open.
 import type { AdminViewServerProps } from "payload";
-import type { Archive, Event, Media, News } from "@/payload-types";
+import type { Archive, Event, Media, News, Team } from "@/payload-types";
 import Link from "next/link";
 import { CalendarPlus, EyeOff, ExternalLink, FileText, ImageIcon, Plus } from "lucide-react";
 import { Badge } from "../ui/badge";
@@ -53,7 +53,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
   const asUser = { req, overrideAccess: false, user } as const;
   const now = new Date().toISOString();
 
-  const [settings, published, recent, upcoming, archiveRecent, videos, writing] = await Promise.all([
+  const [settings, published, recent, upcoming, archiveRecent, videos, writing, team] = await Promise.all([
     payload.findGlobal({ slug: "site-settings", ...asUser }),
     payload.find({ collection: "news", where: { _status: { equals: "published" } }, sort: "-date", limit: 3, depth: 0, ...asUser }),
     payload.find({ collection: "news", draft: true, sort: "-date", limit: 5, depth: 1, ...asUser }),
@@ -61,6 +61,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
     payload.find({ collection: "archive", draft: true, sort: "-updatedAt", limit: 4, depth: 1, ...asUser }),
     payload.count({ collection: "archive", where: { type: { equals: "video" } }, ...asUser }),
     payload.count({ collection: "archive", where: { type: { equals: "writing" } }, ...asUser }),
+    payload.find({ collection: "team", draft: true, sort: "_order", limit: 50, depth: 1, ...asUser }),
   ]);
 
   const homeIds = published.docs.map((d) => d.id);
@@ -253,6 +254,71 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
               </Link>
             </div>
           </section>
+
+          {/* ── The Our team page ─────────────────────────────────────── */}
+          <section aria-labelledby="dash-team" className="tw:rounded-xl tw:border tw:bg-card tw:shadow-xs tw:xl:col-span-12">
+            <SectionHead
+              eyebrow="Our team page"
+              id="dash-team"
+              title="Our team"
+              help={teamHelp(team.docs as Team[])}
+              action={
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`${admin}/collections/team/create`}>
+                    <Plus aria-hidden />
+                    Add a person
+                  </Link>
+                </Button>
+              }
+            />
+            {team.docs.length === 0 ? (
+              <Empty>No one on the team page yet. People you add appear here, in the order the page shows them.</Empty>
+            ) : (
+              <div className="tw:grid tw:gap-6 tw:p-6 tw:lg:grid-cols-2">
+                {(["founders", "team"] as const).map((g) => {
+                  const people = (team.docs as Team[]).filter((t) => t.group === g);
+                  return (
+                    <div key={g}>
+                      <h3 className="tw:text-[13px] tw:font-semibold tw:tracking-[0.06em] tw:text-ink-3 tw:uppercase">
+                        {g === "founders" ? "The founders" : "The team"}
+                      </h3>
+                      {people.length === 0 ? (
+                        <p className="tw:mt-2 tw:text-[14px] tw:text-ink-3">Nobody yet, so this section is hidden on the page.</p>
+                      ) : (
+                        <ul className="tw:mt-2 tw:divide-y tw:divide-rule">
+                          {people.map((t) => {
+                            const img = media(t.photo);
+                            const src = img?.sizes?.thumb?.url || img?.url;
+                            return (
+                              <li key={t.id}>
+                                <Link href={`${admin}/collections/team/${t.id}`} className="tw:flex tw:items-center tw:gap-3 tw:py-2.5 tw:hover:opacity-80">
+                                  {src ? (
+                                    <img src={src} alt="" className="tw:size-10 tw:shrink-0 tw:rounded-full tw:object-cover" />
+                                  ) : (
+                                    <span aria-hidden className="tw:size-10 tw:shrink-0 tw:rounded-full tw:bg-well" />
+                                  )}
+                                  <span className="tw:min-w-0 tw:flex-1">
+                                    <span className="tw:block tw:truncate tw:text-[15px] tw:font-medium">{t.name}</span>
+                                    <span className="tw:block tw:truncate tw:text-[13px] tw:text-ink-3">{t.role}</span>
+                                  </span>
+                                  {t._status === "draft" && <Badge variant="draft">Draft</Badge>}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="tw:border-t tw:px-6 tw:py-3.5">
+              <Link href={`${admin}/collections/team`} className="tw:text-[14px] tw:font-medium tw:text-ochre-ink tw:underline tw:decoration-ochre-ink/35 tw:underline-offset-[3px] tw:hover:decoration-current">
+                Everyone, and the order they appear in
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -288,6 +354,12 @@ function SectionFoot({ all, add }: { all: { href: string; label: string }; add: 
       </Button>
     </div>
   );
+}
+
+function teamHelp(people: Team[]) {
+  const f = people.filter((p) => p.group === "founders").length;
+  const t = people.length - f;
+  return `${f} ${f === 1 ? "founder" : "founders"} and ${t} ${t === 1 ? "team member" : "team members"}. Drag them into order on the full list.`;
 }
 
 function HiddenNote({ children }: { children: React.ReactNode }) {
