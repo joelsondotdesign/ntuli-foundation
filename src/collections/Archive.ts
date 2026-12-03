@@ -3,6 +3,7 @@ import { parseYouTube } from "@/lib/youtube";
 import { parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref } from "../lib/preview";
 import { storyEditor } from "../lib/richTextEditor";
 
 export const Archive: CollectionConfig = {
@@ -14,6 +15,7 @@ export const Archive: CollectionConfig = {
     defaultColumns: ["title", "type", "creditLine", "listStatus"],
     description: "Films, lectures, essays and published writing. Videos and writing are filtered separately on the site.",
     group: "Content",
+    preview: () => previewHref("/archive"),
   },
   orderable: true,
   versions: { drafts: true },

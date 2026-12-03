@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref, newsPreviewPath } from "../lib/preview";
 import { storyEditor } from "../lib/richTextEditor";
 
 /**
@@ -42,6 +43,9 @@ export const News: CollectionConfig = {
     defaultColumns: ["title", "date", "category", "listStatus"],
     description: "Books, exhibitions, opinions and announcements. The newest published item is featured on the News page, and the newest three appear on the home page.",
     group: "Content",
+    // Opens the real page with this item’s latest changes, published or not: an
+    // article on its own page, a link-out story on the News page.
+    preview: (doc) => previewHref(newsPreviewPath(doc)),
   },
   versions: { drafts: true },
   hooks: {
