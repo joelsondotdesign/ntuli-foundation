@@ -7,15 +7,14 @@ import type { CollectionSlug, Payload } from "payload";
 import { isNotFoundError } from "@/lib/notFound";
 
 /**
- * `fallback` is what to answer if the lookup itself fails (not "not found"):
- * the caller's best guess from the row, so a database hiccup never takes down
- * a whole list for a display badge.
+ * If the lookup itself fails (anything other than "not found"), the error is
+ * logged and the answer is false, so a database hiccup never takes down a
+ * whole list for a display badge.
  */
 export async function hasPublishedVersion(
   payload: Payload,
   collection: CollectionSlug,
   id: number | string,
-  fallback = false,
 ): Promise<boolean> {
   try {
     const doc = await payload.findByID({ collection, id, draft: false, depth: 0, select: { _status: true } });
@@ -23,6 +22,6 @@ export async function hasPublishedVersion(
   } catch (err) {
     if (isNotFoundError(err)) return false;
     payload.logger.error({ err, collection, id }, "Could not check whether this item is published");
-    return fallback;
+    return false;
   }
 }

@@ -44,12 +44,6 @@ function instagramUrl(input: string): URL | null {
   return url;
 }
 
-/** An Instagram address that is not a post — a profile, for example. */
-export function isInstagramNonPost(input: string): boolean {
-  const url = instagramUrl(input);
-  return !!url && !POST_PATH.test(url.pathname);
-}
-
 /** A bare profile address: a single path segment, e.g. instagram.com/<user>/. */
 export function isInstagramProfile(input: string): boolean {
   const url = instagramUrl(input);

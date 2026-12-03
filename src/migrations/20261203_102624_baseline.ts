@@ -421,45 +421,11 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_migrations_created_at_idx" ON "payload_migrations" USING btree ("created_at");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
-  await db.execute(sql`
-   DROP TABLE "users_sessions" CASCADE;
-  DROP TABLE "users" CASCADE;
-  DROP TABLE "media" CASCADE;
-  DROP TABLE "news" CASCADE;
-  DROP TABLE "_news_v" CASCADE;
-  DROP TABLE "events" CASCADE;
-  DROP TABLE "_events_v" CASCADE;
-  DROP TABLE "archive" CASCADE;
-  DROP TABLE "_archive_v" CASCADE;
-  DROP TABLE "team" CASCADE;
-  DROP TABLE "_team_v" CASCADE;
-  DROP TABLE "payload_kv" CASCADE;
-  DROP TABLE "payload_locked_documents" CASCADE;
-  DROP TABLE "payload_locked_documents_rels" CASCADE;
-  DROP TABLE "payload_preferences" CASCADE;
-  DROP TABLE "payload_preferences_rels" CASCADE;
-  DROP TABLE "payload_migrations" CASCADE;
-  DROP TABLE "site_settings" CASCADE;
-  DROP TYPE "public"."enum_users_role";
-  DROP TYPE "public"."enum_news_category";
-  DROP TYPE "public"."enum_news_story_type";
-  DROP TYPE "public"."enum_news_status";
-  DROP TYPE "public"."enum__news_v_version_category";
-  DROP TYPE "public"."enum__news_v_version_story_type";
-  DROP TYPE "public"."enum__news_v_version_status";
-  DROP TYPE "public"."enum_events_startdate_tz";
-  DROP TYPE "public"."enum_events_action_type";
-  DROP TYPE "public"."enum_events_status";
-  DROP TYPE "public"."enum__events_v_version_startdate_tz";
-  DROP TYPE "public"."enum__events_v_version_action_type";
-  DROP TYPE "public"."enum__events_v_version_status";
-  DROP TYPE "public"."enum_archive_type";
-  DROP TYPE "public"."enum_archive_status";
-  DROP TYPE "public"."enum__archive_v_version_type";
-  DROP TYPE "public"."enum__archive_v_version_status";
-  DROP TYPE "public"."enum_team_group";
-  DROP TYPE "public"."enum_team_status";
-  DROP TYPE "public"."enum__team_v_version_group";
-  DROP TYPE "public"."enum__team_v_version_status";`)
+// Hand-edited (fine for a generated migration): the generated down() dropped
+// every table, i.e. the whole live site. The baseline is the starting point of
+// the migration history, so there is nothing to roll back to.
+export async function down(_args: MigrateDownArgs): Promise<void> {
+  throw new Error(
+    "The baseline migration cannot be rolled back: undoing it would drop every table and all the site's content. Restore from a Neon backup or branch instead.",
+  )
 }
