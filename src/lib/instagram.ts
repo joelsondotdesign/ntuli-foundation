@@ -10,6 +10,17 @@
  * whatever Phase 3 puts in `embed.url` is always safe to use as an href.
  */
 export function parseInstagram(input: string): string | null {
+  const url = instagramUrl(input);
+  if (!url || !POST_PATH.test(url.pathname)) return null;
+
+  url.protocol = "https:";
+  return url.toString();
+}
+
+/** Only a post or reel can be shown; /reel/<id>, /reels/<id>, /p/<id>, /tv/<id>. */
+const POST_PATH = /^\/(reel|reels|p|tv)\/[^/]+/;
+
+function instagramUrl(input: string): URL | null {
   const raw = input.trim();
   if (!raw) return null;
 
@@ -24,7 +35,11 @@ export function parseInstagram(input: string): string | null {
 
   const host = url.hostname.replace(/^www\./, "");
   if (host !== "instagram.com" && !host.endsWith(".instagram.com")) return null;
+  return url;
+}
 
-  url.protocol = "https:";
-  return url.toString();
+/** An Instagram address that is not a post — a profile, for example. */
+export function isInstagramNonPost(input: string): boolean {
+  const url = instagramUrl(input);
+  return !!url && !POST_PATH.test(url.pathname);
 }

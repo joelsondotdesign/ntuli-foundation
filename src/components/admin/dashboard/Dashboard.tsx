@@ -12,6 +12,8 @@ import { CalendarPlus, EyeOff, ExternalLink, FileText, ImageIcon, Plus } from "l
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import SectionSwitch from "./SectionSwitch";
+import { hasPublishedVersion } from "../hasPublishedVersion";
+import { PUBLISH_STATE_LABEL, publishState, type PublishState } from "@/lib/publishState";
 
 const TZ = "Africa/Johannesburg";
 // The site's own month abbreviations ("Sep", not the "Sept" newer ICU
@@ -65,10 +67,18 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
   ]);
 
   const homeIds = published.docs.map((d) => d.id);
-  const newsBadge = (d: News) => {
-    if (d._status === "draft") {
-      return homeIds.includes(d.id) ? <Badge variant="draft">Unpublished changes</Badge> : <Badge variant="draft">Draft</Badge>;
-    }
+  // Which rows (newest save is a draft) already have a live version, so
+  // "Draft" and "On the site · unpublished changes" can be told apart.
+  const stateOf = async (collection: "news" | "events" | "archive" | "team", d: { id: number | string; _status?: "draft" | "published" | null }): Promise<PublishState> =>
+    publishState(d._status, d._status === "draft" && (await hasPublishedVersion(payload, collection, d.id)));
+  const newsStates = await Promise.all((recent.docs as News[]).map((d) => stateOf("news", d)));
+  const eventStates = await Promise.all((upcoming.docs as Event[]).map((d) => stateOf("events", d)));
+  const archiveStates = await Promise.all((archiveRecent.docs as Archive[]).map((d) => stateOf("archive", d)));
+  const teamStates = await Promise.all((team.docs as Team[]).map((d) => stateOf("team", d)));
+  const teamState = new Map((team.docs as Team[]).map((d, i) => [d.id, teamStates[i]]));
+  const stateBadge = (state: PublishState) => <Badge variant={state === "draft" ? "draft" : "live"}>{PUBLISH_STATE_LABEL[state]}</Badge>;
+  const newsBadge = (d: News, state: PublishState) => {
+    if (state !== "live") return stateBadge(state);
     if (d.id === homeIds[0]) return <Badge variant="live">Featured</Badge>;
     if (homeIds.includes(d.id)) return <Badge variant="live">On the home page</Badge>;
     return <Badge variant="live">On the site</Badge>;
@@ -118,7 +128,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
               <Empty>No news stories yet. Add the first one and it will appear here, and on the site once you publish it.</Empty>
             ) : (
               <ul className="tw:flex-1 tw:divide-y tw:divide-rule">
-                {(recent.docs as News[]).map((d) => {
+                {(recent.docs as News[]).map((d, i) => {
                   const img = media(d.image);
                   const thumb = img?.sizes?.thumb?.url || img?.url;
                   return (
@@ -142,7 +152,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
                               .join(" · ")}
                           </span>
                         </span>
-                        {newsBadge(d)}
+                        {newsBadge(d, newsStates[i])}
                       </Link>
                     </li>
                   );
@@ -187,8 +197,8 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
                             {e.location ? ` · ${e.location}` : ""}
                           </span>
                         </span>
-                        {e._status === "draft" ? (
-                          <Badge variant="draft">Draft</Badge>
+                        {eventStates[i] !== "live" ? (
+                          stateBadge(eventStates[i])
                         ) : (
                           e.actionType !== "none" && e.actionLabel && <Badge variant="outline">{e.actionLabel}</Badge>
                         )}
@@ -224,7 +234,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
               <Empty>The archive is empty. Videos and writing you add will appear here.</Empty>
             ) : (
               <ul className="tw:grid tw:gap-5 tw:p-6 tw:sm:grid-cols-2 tw:lg:grid-cols-4">
-                {(archiveRecent.docs as Archive[]).map((a) => {
+                {(archiveRecent.docs as Archive[]).map((a, i) => {
                   const img = media(a.image);
                   const src = img?.sizes?.card?.url || img?.url || a.thumbnailUrl;
                   return (
@@ -240,7 +250,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
                         <span className="tw:mt-2 tw:block tw:text-[14px] tw:leading-snug tw:font-medium tw:group-hover:underline">{a.title}</span>
                         <span className="tw:block tw:text-[13px] tw:text-ink-3">
                           {a.type === "video" ? "Video" : "Writing"}
-                          {a._status === "draft" ? " · Draft" : ""}
+                          {archiveStates[i] !== "live" ? ` · ${PUBLISH_STATE_LABEL[archiveStates[i]]}` : ""}
                         </span>
                       </Link>
                     </li>
@@ -301,7 +311,7 @@ export default async function Dashboard({ initPageResult }: AdminViewServerProps
                                     <span className="tw:block tw:truncate tw:text-[15px] tw:font-medium">{t.name}</span>
                                     <span className="tw:block tw:truncate tw:text-[13px] tw:text-ink-3">{t.role}</span>
                                   </span>
-                                  {t._status === "draft" && <Badge variant="draft">Draft</Badge>}
+                                  {teamState.get(t.id) !== "live" && stateBadge(teamState.get(t.id) ?? "draft")}
                                 </Link>
                               </li>
                             );

@@ -20,8 +20,21 @@ test("http is upgraded to https", () => {
   assert.equal(parseInstagram("http://instagram.com/p/abc/"), "https://instagram.com/p/abc/");
 });
 
-test("a profile URL is accepted", () => {
-  assert.equal(parseInstagram("https://instagram.com/ntulifoundation"), "https://instagram.com/ntulifoundation");
+test("a profile URL is rejected", () => {
+  assert.equal(parseInstagram("https://instagram.com/ntulifoundation"), null);
+  assert.equal(parseInstagram("https://www.instagram.com/ntulifoundation/"), null);
+  assert.equal(parseInstagram("https://instagram.com/"), null);
+});
+
+test("reel, reels, p and tv post addresses are accepted", () => {
+  assert.equal(parseInstagram("https://www.instagram.com/reels/C1a2b3c4d5e/"), "https://www.instagram.com/reels/C1a2b3c4d5e/");
+  assert.equal(parseInstagram("https://www.instagram.com/p/C1a2b3c4d5e/"), "https://www.instagram.com/p/C1a2b3c4d5e/");
+  assert.equal(parseInstagram("https://www.instagram.com/tv/C1a2b3c4d5e/"), "https://www.instagram.com/tv/C1a2b3c4d5e/");
+});
+
+test("a profile's own posts path is not a post", () => {
+  assert.equal(parseInstagram("https://instagram.com/p/"), null);
+  assert.equal(parseInstagram("https://instagram.com/reel/"), null);
 });
 
 test("surrounding whitespace is tolerated", () => {
