@@ -70,6 +70,13 @@ export function sameAsUrls(s: Partial<SiteSetting>): string[] {
   return visibleSocials(s).map((x) => x.href);
 }
 
+const organisation = (origin: string) => ({
+  "@type": "Organization",
+  "@id": `${origin}/#organisation`,
+  name: "Ntuli Foundation",
+  url: `${origin}/`,
+});
+
 export function eventJsonLd(
   e: Pick<Event, "title" | "startDate" | "location" | "actionType" | "actionUrl">,
   origin: string,
@@ -86,7 +93,7 @@ export function eventJsonLd(
       name: e.location,
       address: { "@type": "PostalAddress", addressCountry: "ZA" },
     },
-    organizer: { "@id": `${origin}/#organisation` },
+    organizer: organisation(origin),
     ...(url && url.toLowerCase().startsWith("https:") ? { url } : {}),
   };
 }
@@ -103,8 +110,11 @@ export function articleJsonLd(
     datePublished: doc.date,
     dateModified: doc.updatedAt,
     ...(img ? { image: absolute(img, origin) } : {}),
-    author: { "@id": `${origin}/#organisation` },
-    publisher: { "@id": `${origin}/#organisation` },
+    author: organisation(origin),
+    publisher: {
+      ...organisation(origin),
+      logo: { "@type": "ImageObject", url: `${origin}/assets/img/logo.png` },
+    },
     mainEntityOfPage: `${origin}/news/${doc.slug}`,
   };
 }

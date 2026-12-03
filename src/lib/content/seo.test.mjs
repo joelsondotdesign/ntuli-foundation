@@ -62,6 +62,7 @@ test("sameAsUrls: filled profiles only, blank means absent", () => {
   assert.deepEqual(sameAsUrls({}), []);
 });
 
+const org = { "@type": "Organization", "@id": `${o}/#organisation`, name: "Ntuli Foundation", url: `${o}/` };
 const ev = (over) => ({ id: 1, title: "Open day", startDate: "2027-01-15T08:00:00.000Z", location: "Kew", actionType: "button", actionLabel: "Book", actionUrl: "https://example.org/book", ...over });
 
 test("eventJsonLd: core fields, organiser, and a place without a hardcoded city", () => {
@@ -72,7 +73,7 @@ test("eventJsonLd: core fields, organiser, and a place without a hardcoded city"
   assert.equal(j.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
   assert.equal(j.eventStatus, "https://schema.org/EventScheduled");
   assert.deepEqual(j.location, { "@type": "Place", name: "Kew", address: { "@type": "PostalAddress", addressCountry: "ZA" } });
-  assert.deepEqual(j.organizer, { "@id": `${o}/#organisation` });
+  assert.deepEqual(j.organizer, org);
 });
 
 test("eventJsonLd: url only for a button with an https address", () => {
@@ -91,8 +92,8 @@ test("articleJsonLd: fields, and an absolute share image", () => {
   assert.equal(j.datePublished, "2026-11-01T00:00:00.000Z");
   assert.equal(j.dateModified, "2026-11-02T00:00:00.000Z");
   assert.equal(j.image, `${o}/api/media/file/x.webp`);
-  assert.deepEqual(j.author, { "@id": `${o}/#organisation` });
-  assert.deepEqual(j.publisher, { "@id": `${o}/#organisation` });
+  assert.deepEqual(j.author, org);
+  assert.deepEqual(j.publisher, { ...org, logo: { "@type": "ImageObject", url: `${o}/assets/img/logo.png` } });
   assert.equal(j.mainEntityOfPage, `${o}/news/t`);
 });
 
