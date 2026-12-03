@@ -6,6 +6,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { emailAdapter } from "./src/lib/email";
+import { missingProductionEnv } from "./src/lib/env";
 import { Users } from "./src/collections/Users";
 import { Media } from "./src/collections/Media";
 import { News } from "./src/collections/News";
@@ -16,14 +17,15 @@ import { SiteSettings } from "./src/globals/SiteSettings";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// On Vercel, uploads must go to Blob storage: without the token the plugin
-// switches itself off and Payload writes to the function's disk, which is
-// read-only or wiped between requests — uploads would appear to work and then
-// vanish. Fail the deploy instead. (Checked on VERCEL, not NODE_ENV, so local
-// production builds — npm run smoke — still work with local disk storage.)
-if (process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
+// On Vercel, fail the deploy rather than run half-configured. Without the Blob
+// token the storage plugin switches itself off and Payload writes uploads to
+// the function's disk, which is read-only or wiped between requests — uploads
+// would appear to work and then vanish. (Checked on VERCEL, not NODE_ENV, so
+// local production builds — npm run smoke — still work with local settings.)
+const missingEnv = missingProductionEnv(process.env);
+if (missingEnv.length > 0) {
   throw new Error(
-    "BLOB_READ_WRITE_TOKEN is not set. Create a Blob store in the Vercel project (Storage → Blob) and connect it, then redeploy.",
+    `Missing settings on Vercel: ${missingEnv.join(", ")}. Add them in Project → Settings → Environment Variables, then redeploy.`,
   );
 }
 
