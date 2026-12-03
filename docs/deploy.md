@@ -16,6 +16,8 @@ Changes to the layout of the content in future (a new field, a new collection) w
 
 **Before every production deploy**, check the migrations (see 5c in Part 5). If Payload ever says "It looks like you've run Payload in dev mode", **stop, do not deploy, and get the developer.** Deploying then would skip the migrations without telling you.
 
+The Vercel build also checks this by itself. If a build fails with a message starting **"STOP: this database has been changed by Payload in dev mode"**, that check has caught it: nothing was deployed, the live site carries on as before. Do not try to redeploy; get the developer.
+
 ## Before launch: decisions for you
 
 - [ ] **The archive item "Never lose the child inside you" is saved as a draft**, because its YouTube video no longer exists. Decide: replace the video link with a working one and publish it, or leave it as a draft (it will not appear on the site). In the admin: Archive, open the item, change the video link, then Publish.
@@ -36,7 +38,7 @@ Neon is where the database lives. You should already have a Neon project (Frankf
 - [ ] Open the `development` branch, click **Connect**, and make sure **Connection pooling** is switched **on**. Copy the connection string (it looks like `postgresql://<user>:<password>@<host>-pooler.<region>.aws.neon.tech/<database>?sslmode=require`; the host contains `-pooler`).
 - [ ] On the computer used for development, open the file `.env.local` in the project folder. Set the line `DATABASE_URL=` to the string you just copied. Save. Do not share this file.
 - [ ] You should now see: running the site locally shows the same content as the live site, but anything you change locally no longer touches `main`.
-- [ ] Also copy the **pooled** connection string for the `main` branch and keep it somewhere private for Part 4.
+- [ ] Also copy the **pooled** connection string for the `main` branch and keep it somewhere private (a password manager, for example) for Parts 4 and 5. Keep the `development` one too: Part 4 needs both.
 
 ## Part 2. Vercel account and project
 
@@ -44,7 +46,7 @@ Neon is where the database lives. You should already have a Neon project (Frankf
 - [ ] Invite the developer: **Settings, Members** (or Team settings), add their email as a collaborator.
 - [ ] Click **Add New, Project**. Connect GitHub, then choose the site's repository and click **Import**.
 - [ ] Production branch: `main`. Framework should show Next.js. The region (Frankfurt, `fra1`, beside the database) and the build command are already set in `vercel.json`, so leave those alone.
-- [ ] **Do not click Deploy yet.** The first build needs the settings in Parts 3 and 4. (If it already started and failed, that is fine. You will redeploy later.)
+- [ ] Click **Deploy**. This creates the project. **The first build will fail, and that is expected**: the settings it needs come in Parts 3 and 4. The build log names what is missing, in a line like `Missing settings on Vercel: DATABASE_URL, PAYLOAD_SECRET, BLOB_READ_WRITE_TOKEN, SITE_URL, SMTP_HOST. Add them in Project → Settings → Environment Variables, then redeploy.` Carry on with Part 3; you will redeploy in Part 7.
 
 ## Part 3. Blob storage (for images and PDFs)
 
@@ -57,7 +59,7 @@ Open the project, then **Settings, Environment Variables**. Add each of these. A
 
 | Name | Value | Environments |
 |---|---|---|
-| `DATABASE_URL` | The **pooled** connection string for Neon `main` (Part 1) | Production and Preview |
+| `DATABASE_URL` | Add this **twice**. First the **pooled** connection string for Neon `main` (Part 1), for **Production** only. Then add `DATABASE_URL` again with the **pooled** string for the Neon `development` branch, for **Preview** only. | Production: `main`. Preview: `development` |
 | `PAYLOAD_SECRET` | A long random string, at least 32 characters. Generate one by running `openssl rand -base64 32` in a Terminal and copying the result. Keep it private. | Production and Preview |
 | `SMTP_HOST` | Mail server name from domains.co.za | Production and Preview |
 | `SMTP_PORT` | Usually `587` (use `465` only if the host says so) | Production and Preview |
@@ -67,13 +69,20 @@ Open the project, then **Settings, Environment Variables**. Add each of these. A
 | `SITE_URL` | **Production only.** Until the domain switch: the site's `*.vercel.app` address, for example `https://<project-name>.vercel.app` (Vercel shows it on the project's Overview page, under Domains). Do not put a trailing slash. | Production only |
 | `BLOB_READ_WRITE_TOKEN` | Added for you in Part 3 | Production and Preview |
 
+Why two database strings: every build applies any new database changes first, so preview builds (test versions made from other GitHub branches) then only ever change the `development` copy, never the live data.
+
 What these are for: the invitation and password-reset emails sent from the admin contain links, and `SITE_URL` decides where those links point. Until the switch-over, the real domain still shows the old site, so the links must point at the `*.vercel.app` address.
 
 If a required setting is missing, the build stops and names the missing setting. That is intended: fix it and redeploy.
 
 ## Part 5. Before the first deploy: three checks from your computer
 
-These run on **the computer that has the project's `media` folder** (the 16 images and PDFs). Open a Terminal in the project folder. They only read the database, so the `development` branch set in Part 1 is fine.
+These run on **the computer that has the project's `media` folder** (the 16 images and PDFs). Open a Terminal in the project folder. None of them changes the database.
+
+- 5a and 5b only read the content, and the `development` branch is a copy of `main` made in Part 1, so they use your everyday setting from Part 1. Nothing to change.
+- 5c must look at `main` itself (the live database), so for that one check you give it the `main` string, in the way shown there.
+
+**Typing a secret safely.** Never type a token or a connection string as part of a command: the Mac saves every command you type in a history file, and closing the window does not stop that. Instead use `read -rs`, as shown in 5b and 5c. It asks for the value without showing it on screen, and keeps it only in that Terminal window's memory, so it never reaches the history file; `unset` at the end of the command removes it again.
 
 **5a. Check the rich text**
 
@@ -82,22 +91,23 @@ These run on **the computer that has the project's `media` folder** (the 16 imag
 
 **5b. Upload the images and PDFs to Blob**
 
-The upload needs the Blob token, but you should not save it in a file. The simplest safe way is to type it in front of the command, for this one run only.
+The upload needs the Blob token. Do not save it in a file, and do not type it into a command (see "Typing a secret safely" above).
 
-- [ ] In Vercel: **Storage**, open the Blob store, find the **read-write token** (or **Settings, Environment Variables**, click the eye icon next to `BLOB_READ_WRITE_TOKEN`) and copy it.
 - [ ] First do a **dry run**, with no token. Run: `npx payload run scripts/upload-media-to-blob.ts`
-- [ ] You should see a list of the 16 files it would upload and no "missing" files. If any file is reported missing, stop and tell the developer.
-- [ ] Then the real run. In the Terminal type the command with the token in front (replace the placeholder with the token you copied):
-  `BLOB_READ_WRITE_TOKEN=<paste-token-here> npx payload run scripts/upload-media-to-blob.ts`
-- [ ] You should see all 16 files reported as uploaded (or "already there" if you run it twice), and no failures.
-- [ ] Afterwards, close the Terminal window so the token is not kept in its history. (Starting the command with a single space also keeps it out of history in most Macs' default Terminal.) The token was never written into a file.
+- [ ] You should see a "would upload" line for each of the 16 files, and a last line `16 to upload, 0 missing.` If any file is reported "MISSING on disk", stop and tell the developer.
+- [ ] In Vercel: **Storage**, open the Blob store, find the **read-write token** (or **Settings, Environment Variables**, click the eye icon next to `BLOB_READ_WRITE_TOKEN`) and copy it.
+- [ ] In the Terminal, type `read -rs BLOB_READ_WRITE_TOKEN` and press Enter. Paste the token (Cmd+V) and press Enter. Nothing appears on screen while you paste; that is deliberate.
+- [ ] Then type this line exactly and press Enter:
+  `export BLOB_READ_WRITE_TOKEN && npx payload run scripts/upload-media-to-blob.ts; unset BLOB_READ_WRITE_TOKEN`
+- [ ] You should see `uploaded <file name>` for each of the 16 files and a last line `16 uploaded, 0 skipped, 0 failed or missing.` (If you run it again, each file shows `skipped <file name> (already in Blob)` instead, which is fine.) If you see any `FAILED` or `MISSING` line, stop and tell the developer.
 
 **5c. Check the migrations (before every production deploy, including this first one)**
 
-This one needs the **production** (Neon `main`) connection string. Do not edit `.env.local` for it. Instead type the string in front of the command, for this one run only, so your everyday setup stays pointed at `development`. Start the line with a space and close the Terminal window afterwards.
+This one needs the **production** (Neon `main`) connection string. Do not edit `.env.local` for it: your everyday setup stays pointed at `development`. Give it the string for this one run, the same safe way as the token in 5b.
 
-- [ ] Run (with the pooled `main` string from Part 1 in place of the placeholder, keeping the quotes):
-  ` DATABASE_URL='<pooled-main-connection-string>' npx payload migrate:status`
+- [ ] In the Terminal, type `read -rs DATABASE_URL` and press Enter. Paste the pooled `main` connection string from Part 1 (just the address, starting `postgresql://`, without quotes) and press Enter. Nothing appears on screen; that is deliberate.
+- [ ] Then type this line exactly and press Enter:
+  `export DATABASE_URL && npx payload migrate:status; unset DATABASE_URL`
 - [ ] You should see every migration listed as run (Yes), and **no** entry called "dev". On the very first deploy, some may show as not run; that is fine, the Vercel build applies them. If there is a "dev" entry, or Payload says "It looks like you've run Payload in dev mode", **stop and do not deploy. Get the developer.**
 
 ## Part 6. Adobe Fonts
@@ -110,8 +120,9 @@ The site's fonts come from Adobe Fonts (kit id `kew7yxz`). The kit only serves f
 
 ## Part 7. First deploy, and testing on the preview address
 
-- [ ] In Vercel, **Deployments**, click **Redeploy** (or push to `main`) and wait for the build. You should see the status **Ready**. In the build log you will see "Migrating: <name>" lines only when there is something new to apply, so a quiet log is fine.
+- [ ] In Vercel, **Deployments**, click **Redeploy** (or push to `main`) and wait for the build. You should see the status **Ready**. Near the top of the build log there is a line starting `OK:` from the migrations check (for example `OK: 2 migration record(s), none left by dev-mode push.`). You will see "Migrating: <name>" lines only when there is something new to apply, so a quiet log after that is fine.
 - [ ] Click **Visit**. You should see the Ntuli Foundation site, with the correct fonts and images.
+- [ ] Check the images come straight from Blob storage: on the **Our team** page, right-click a photo and choose **Open Image in New Tab**. The address of the new tab should start with `https://` and contain `.public.blob.vercel-storage.com/`, and the photo should show. If the address contains `/api/media/file/` instead, or the photo does not load, stop and tell the developer.
 - [ ] Open the address followed by `/robots.txt`. It should say `Disallow: /` and have no Sitemap line. That is deliberate: until you set `SITE_URL` to the real address at the switch-over (Part 8), the test site hides itself from Google automatically, even on its `*.vercel.app` production address.
 - [ ] Open the address followed by `/sitemap.xml`. You should see a list of page addresses.
 
@@ -143,13 +154,14 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 **On the day**
 
 - [ ] **Upgrade Vercel to Pro** (**$20 a month**). The free Hobby plan is for non-commercial use only and an organisation's official site on its own domain does not qualify. Do this when the domain is attached, not before. (Neon's free tier, Blob storage and the existing SMTP mailbox need no extra cost.)
-- [ ] In Vercel, **Settings, Domains**, add `www.ntulifoundation.org` and `ntulifoundation.org`. Vercel will show you the exact DNS records to create. **Copy those values exactly from Vercel's screen; do not use values from anywhere else.**
-- [ ] At domains.co.za, add the records Vercel shows: an `A` record and a `CNAME` record. **Do not change the nameservers**, and do not touch any `MX` records. That is what keeps email working.
+- [ ] In Vercel, **Settings, Domains**, add `www.ntulifoundation.org` and `ntulifoundation.org`. Vercel will show you the exact DNS records to create. **Copy those values exactly from Vercel's screen; do not use values from anywhere else.** Do not change anything at domains.co.za yet.
+- [ ] **Before touching DNS**, set **`SITE_URL`** (Production) to `https://www.ntulifoundation.org` (**Settings, Environment Variables**, edit, save), then **redeploy**: **Deployments**, the latest one, the three-dot menu, **Redeploy**. Wait until it shows **Ready**. This makes invitation and reset emails link to the real address, and opens the site to Google. Doing it now, before DNS, means the real domain never shows Google a "keep out" robots.txt, which Google can remember for up to a day.
+- [ ] Open the `*.vercel.app` address followed by `/robots.txt`. It should now show `Allow: /` and a `Sitemap:` line. If it still says `Disallow: /`, check `SITE_URL` is exactly `https://www.ntulifoundation.org` (no trailing slash) and redeploy. Do not send any invitations until the DNS change below has taken effect: their links now point at the real address, which still shows the old site.
+- [ ] Now, at domains.co.za, add the records Vercel shows: an `A` record and a `CNAME` record. **Do not change the nameservers**, and do not touch any `MX` records. That is what keeps email working.
 - [ ] Back in Vercel, **Settings, Domains**: wait for both domains to show a tick (Valid configuration). Vercel issues the SSL certificate (the padlock) by itself. This can take a few minutes up to a few hours.
 - [ ] Open `https://www.ntulifoundation.org`. You should see the new site with the padlock. Then look at what Vercel shows for `ntulifoundation.org` (the version without `www`) under Domains, and check that it behaves as Vercel says it will (usually it redirects to `www`).
-- [ ] Set **`SITE_URL`** (Production) to `https://www.ntulifoundation.org` (**Settings, Environment Variables**, edit, save), then **redeploy**: **Deployments**, the latest one, the three-dot menu, **Redeploy**. This makes invitation and reset emails link to the real address.
+- [ ] Open `https://www.ntulifoundation.org/robots.txt`. It should show `Allow: /` and a `Sitemap:` line.
 - [ ] Send a test invitation or password reset. The link in the email should start with `https://www.ntulifoundation.org`.
-- [ ] Open `https://www.ntulifoundation.org/robots.txt`. On the live domain it should now show `Allow: /` and a `Sitemap:` line. (Until you set `SITE_URL` and redeploy, the site stays hidden from Google. This is the step that opens it up.)
 - [ ] Send a test email to an address at the Foundation's domain from outside, to confirm email still arrives (MX untouched).
 
 **Search Console** (search.google.com/search-console)
@@ -166,22 +178,25 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 ## Part 9. If something goes wrong (rollback)
 
 - [ ] **A bad deploy:** in Vercel, **Deployments**, find the last good one, open the three-dot menu and choose **Promote to Production** (also called "Instant Rollback"). The site returns to that version straight away. If the bad deploy included database changes, speak to the developer before rolling back.
+  - **After the switch-over, only promote a deployment made after the switch-over** (after the `SITE_URL` redeploy in Part 8). Rolling back does not rebuild, so an older deployment keeps the settings it was built with: it would tell Google to stay away from the whole site, and its emails would link to the `*.vercel.app` address.
+  - Afterwards, open `https://www.ntulifoundation.org/robots.txt` and check it shows `Allow: /`. If it shows `Disallow: /`, promote a newer deployment, or redeploy the latest one.
 - [ ] **The domain itself:** at domains.co.za, put the DNS record(s) you changed back to the values you wrote down (the cPanel host). Because you lowered the TTL a day ahead, this takes effect quickly. This only works while the old cPanel site is still in place, so keep it for the two weeks.
 
 ---
 
 ## What's in this repo for deploys (for the developer)
 
-**Vercel:** `vercel.json` sets `regions: ["fra1"]` and `buildCommand: "npm run vercel-build"`, which is `payload migrate && next build`.
+**Vercel:** `vercel.json` sets `regions: ["fra1"]` and `buildCommand: "npm run vercel-build"`, which is `payload run scripts/check-migrations.ts && payload migrate && next build`. The first step exists because `payload migrate`, on finding a dev-push row (`payload_migrations.batch = -1`), prompts; with no one to answer, the prompt is cancelled and Payload calls `process.exit(0)`, so `&& next build` would carry on and deploy without running the migrations. `check-migrations.ts` fails the build first, with a message starting "STOP: this database has been changed by Payload in dev mode".
 
-**Database:** Neon. `main` is production; `development` is the working branch. Payload's schema push is off (`push: false` in `payload.config.ts`); the schema changes only through migrations in `src/migrations` (currently `20261203_102624_baseline` and `20261203_102951_blob_storage_columns`). Workflow after a collection or global change: with `DATABASE_URL` pointing at the `development` branch, run `npx payload migrate:create <name>`, review and commit the files in `src/migrations`, then the Vercel build applies them with `payload migrate`. Before a production deploy, `npx payload migrate:status` against production should show every migration run and no "dev" entry. If Payload reports "It looks like you've run Payload in dev mode", do not deploy.
+**Database:** Neon. `main` is production; `development` is the working branch. Payload's schema push is off (`push: false` in `payload.config.ts`); the schema changes only through migrations in `src/migrations` (currently `20261203_102624_baseline` and `20261203_102951_blob_storage_columns`). Workflow after a collection or global change: with `DATABASE_URL` pointing at the `development` branch, run `npx payload migrate:create <name>`, review and commit the files in `src/migrations`, then the Vercel build applies them with `payload migrate`. Before a production deploy, `npx payload migrate:status` against production should show every migration run and no "dev" entry. If Payload reports "It looks like you've run Payload in dev mode", do not deploy; the build's `check-migrations.ts` step also refuses. To clear it, check the live schema matches `src/migrations`, then delete the `batch = -1` row. The baseline's `down()` deliberately throws: rolling it back would drop every table.
 
 **Scripts** (all run with `npx payload run <file>` and use the database in `DATABASE_URL`):
 
 | Script | Purpose |
 |---|---|
+| `scripts/check-migrations.ts` | Read-only. First step of the Vercel build. Exit 1 if `payload_migrations` has a dev-push row (batch -1), otherwise 0, including when the table is empty or missing (a new database). |
 | `scripts/check-richtext.ts` | Read-only. Finds rich text (News `body`, Archive `description`, documents and saved versions) the site cannot render. Exit 0 = fine, 1 = problems found. |
-| `scripts/upload-media-to-blob.ts` | Copies the 16 files in `./media` to Vercel Blob under their own filenames. Dry run without `BLOB_READ_WRITE_TOKEN`; with it, uploads, skips what is already there, and exits 1 on any failure or missing file. Only reads the database. Must be run where `./media` exists. |
+| `scripts/upload-media-to-blob.ts` | Copies the 16 files in `./media` to Vercel Blob under their own filenames (the bare filename is the address the plugin generates, since the existing rows have an empty `prefix` and no `_objectKey`). Dry run without `BLOB_READ_WRITE_TOKEN`; with it, uploads, skips what is already there, and exits 1 on any failure or missing file. Only reads the database. Must be run where `./media` exists. |
 | `scripts/migrate-content.ts` | The earlier one-off import of the original site's content. Not part of deploying. |
 | `scripts/smoke.mjs` (`npm run smoke`) | Builds the site, then checks that each page renders and old `.html` paths return 301. |
 
@@ -189,9 +204,9 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 
 | Name | Where | Used for |
 |---|---|---|
-| `DATABASE_URL` | Production, Preview, local | Neon pooled connection string (`main` on Vercel; `development` locally) |
+| `DATABASE_URL` | Production, Preview, local | Neon pooled connection string: `main` for Production; `development` for Preview and locally, so preview builds' `payload migrate` never touches live data |
 | `PAYLOAD_SECRET` | Production, Preview, local | At least 32 characters; the build fails on Vercel without it |
-| `BLOB_READ_WRITE_TOKEN` | Production, Preview (added by connecting the Blob store) | Media storage; required on Vercel; locally unset means files go to `./media` |
+| `BLOB_READ_WRITE_TOKEN` | Production, Preview (added by connecting the Blob store) | Media storage; required on Vercel; locally unset means files go to `./media`. With it, media URLs are the files' public Blob addresses (`disablePayloadAccessControl: true`), so images never go through a function or the database |
 | `SMTP_HOST` | Production required; Preview optional | Mail server. Unset locally prints emails to the console |
 | `SMTP_PORT` | Optional (defaults to 587) | 465 switches on secure mode |
 | `SMTP_USER`, `SMTP_PASS` | With `SMTP_HOST` | Mailbox login |
@@ -200,4 +215,4 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 
 `src/lib/env.ts` (`missingProductionEnv`) lists what Vercel needs: always `DATABASE_URL`, `PAYLOAD_SECRET` (32+ characters) and `BLOB_READ_WRITE_TOKEN`; in production also `SITE_URL` and `SMTP_HOST`.
 
-**Search and drafts:** `src/app/robots.ts` (rules in `robotsRules`, `src/lib/content/seo.ts`) blocks all crawling unless the deployment is Vercel production **and** `SITE_URL` equals the real origin, or it is a local run; the sitemap is `src/app/(site)/sitemap.ts` (served at `/sitemap.xml`). Draft preview is the admin's Preview button, which goes through `src/app/(site)/preview/route.ts`.
+**Search and drafts:** `src/app/robots.ts` (rules in `robotsRules`, `src/lib/content/seo.ts`) blocks all crawling unless the deployment is Vercel production **and** `SITE_URL` equals the real origin, or it is a local run (then `/admin`, `/api` and `/preview` are disallowed, with `/api/media/file/` allowed back so locally served share images stay fetchable). It is built at build time, so an Instant Rollback to a pre-cutover deployment brings back `Disallow: /`; the sitemap is `src/app/(site)/sitemap.ts` (served at `/sitemap.xml`). Draft preview is the admin's Preview button, which goes through `src/app/(site)/preview/route.ts`.
