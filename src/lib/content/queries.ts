@@ -109,6 +109,24 @@ export async function getArticleSlugs(): Promise<string[]> {
   return res.docs.flatMap((d) => (d.slug ? [d.slug] : []));
 }
 
+/**
+ * Published articles only, for the sitemap. Always `overrideAccess: false`
+ * and never affected by draft/preview mode: a sitemap must not list drafts.
+ */
+export async function getArticlesForSitemap(): Promise<Array<{ slug: string; updatedAt: string }>> {
+  const p = await payload();
+  const res = await p.find({
+    collection: "news",
+    where: { storyType: { equals: "article" } },
+    limit: 1000,
+    pagination: false,
+    depth: 0,
+    overrideAccess: false,
+    select: { slug: true, updatedAt: true },
+  });
+  return res.docs.flatMap((d) => (d.slug ? [{ slug: d.slug, updatedAt: d.updatedAt }] : []));
+}
+
 type LexicalData = Parameters<typeof convertLexicalToHTML>[0]["data"];
 
 const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -14,7 +14,7 @@ test("pathsFor: every news change refreshes home, news, archive and all article 
   // The route group is part of the pattern: Next tags the page as
   // _N_T_/(site)/news/[slug]/page.
   assert.deepEqual(ARTICLE_PAGES, { path: "/(site)/news/[slug]", type: "page" });
-  assert.deepEqual(pathsFor("news"), ["/", "/news", "/archive", ARTICLE_PAGES]);
+  assert.deepEqual(pathsFor("news"), ["/", "/news", "/archive", "/sitemap.xml", ARTICLE_PAGES]);
 });
 
 /** A stand-in for Next's revalidatePath that records each call. */
@@ -87,7 +87,7 @@ test("draft then publish: switching an article to a link-out refreshes the artic
 test("deleting a story refreshes the same paths", async () => {
   const r = recorder();
   await revalidateHooks("news", r.fn).afterDelete[0]({ doc: { storyType: "link", alsoInArchive: false }, req: { context: {} }, context: {} });
-  assert.deepEqual(r.calls, ["/", "/news", "/archive", "/(site)/news/[slug] page"]);
+  assert.deepEqual(r.calls, ["/", "/news", "/archive", "/sitemap.xml", "/(site)/news/[slug] page"]);
 });
 
 test("hooks skip revalidation entirely when context.disableRevalidate is set", async () => {

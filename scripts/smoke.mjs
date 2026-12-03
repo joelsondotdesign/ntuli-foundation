@@ -64,6 +64,20 @@ try {
   else if (!(await notFound.text()).includes("This page has moved on.")) fail("unknown path got a 404, but not the site's own 404 page");
   else pass("404 page");
 
+  const sitemap = await fetch(`${BASE}/sitemap.xml`);
+  const sitemapBody = await sitemap.text();
+  if (sitemap.status !== 200) fail(`/sitemap.xml returned ${sitemap.status}`);
+  else if (!(sitemap.headers.get("content-type") ?? "").includes("xml")) fail("/sitemap.xml is not served as XML");
+  else if (!sitemapBody.includes("<loc>https://www.ntulifoundation.org/news</loc>")) fail("/sitemap.xml does not list /news");
+  else pass("/sitemap.xml");
+
+  const robots = await fetch(`${BASE}/robots.txt`);
+  const robotsBody = await robots.text();
+  if (robots.status !== 200) fail(`/robots.txt returned ${robots.status}`);
+  else if (!robotsBody.includes("Sitemap: https://www.ntulifoundation.org/sitemap.xml")) fail("/robots.txt does not point to the sitemap");
+  else if (!robotsBody.includes("Disallow: /admin")) fail("/robots.txt does not disallow /admin");
+  else pass("/robots.txt");
+
   for (const asset of ["/assets/css/main.css", "/assets/img/logo.png", "/assets/img/logo-light.png"]) {
     const res = await fetch(BASE + asset);
     if (res.status !== 200) fail(`${asset} returned ${res.status}`);

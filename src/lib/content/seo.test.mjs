@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { articleMeta } from "./seo.ts";
+import { articleMeta, robotsRules, sitemapEntries } from "./seo.ts";
 
 const image = { id: 1, url: "/story.jpg", alt: "Story" };
 const override = { id: 2, url: "/share.jpg", alt: "Share" };
@@ -35,4 +35,24 @@ test("an override title already ending in the site name is not suffixed again", 
 test("an image that is only an id (not populated) counts as no image", () => {
   assert.equal(articleMeta(doc({ image: 7 })).image, image);
   assert.equal(articleMeta({ ...doc(undefined), image: 3 }).image, null);
+});
+
+const o = "https://www.ntulifoundation.org";
+
+test("sitemapEntries: the six pages, then one entry per published article", () => {
+  assert.deepEqual(sitemapEntries(o, []).map((e) => e.url), [`${o}/`, `${o}/what-we-do`, `${o}/our-team`, `${o}/studio`, `${o}/news`, `${o}/archive`]);
+  const last = sitemapEntries(o, [{ slug: "a", updatedAt: "2026-12-01T10:00:00.000Z" }]).at(-1);
+  assert.equal(last.url, `${o}/news/a`);
+  assert.equal(last.lastModified, "2026-12-01T10:00:00.000Z");
+});
+
+test("robotsRules: previews and other non-production deployments are kept out", () => {
+  assert.equal(robotsRules("preview", o).rules.disallow, "/");
+  assert.equal(robotsRules("preview", o).sitemap, undefined);
+  assert.equal(robotsRules("development", o).sitemap, undefined);
+});
+
+test("robotsRules: production (or not on Vercel) is crawlable, with the sitemap", () => {
+  assert.deepEqual(robotsRules("production", o), { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` });
+  assert.equal(robotsRules(undefined, o).sitemap, `${o}/sitemap.xml`);
 });

@@ -28,3 +28,31 @@ export function articleMeta(
     image: asMedia(doc.seo?.image) ?? asMedia(doc.image),
   };
 }
+
+const PAGES = ["/", "/what-we-do", "/our-team", "/studio", "/news", "/archive"];
+
+/** The six pages, then one entry per published article. Pure. */
+export function sitemapEntries(
+  origin: string,
+  articles: Array<{ slug: string; updatedAt: string }>,
+): Array<{ url: string; lastModified?: string }> {
+  return [
+    ...PAGES.map((path) => ({ url: `${origin}${path}` })),
+    ...articles.map((a) => ({ url: `${origin}/news/${a.slug}`, lastModified: a.updatedAt })),
+  ];
+}
+
+/**
+ * Only the live production site (or a local run, where VERCEL_ENV is unset)
+ * may be crawled; previews and other deployments are closed to everyone.
+ */
+export function robotsRules(
+  vercelEnv: string | undefined,
+  origin: string,
+): { rules: { userAgent: string; allow?: string; disallow?: string | string[] }; sitemap?: string } {
+  if (vercelEnv && vercelEnv !== "production") return { rules: { userAgent: "*", disallow: "/" } };
+  return {
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] },
+    sitemap: `${origin}/sitemap.xml`,
+  };
+}
