@@ -7,7 +7,8 @@ import { pageMetadata } from "@/lib/site";
 import { getArticle, getArticleSlugs } from "@/lib/content/queries";
 import { categoryLabel, focalStyle, siteDate } from "@/lib/content/format";
 import { linkHref } from "@/lib/content/richtext";
-import type { Media, News } from "@/payload-types";
+import { articleMeta } from "@/lib/content/seo";
+import type { Media } from "@/payload-types";
 
 // An article published after the build renders on its first visit, then is
 // cached like the rest of the site (its publish also revalidates /news/<slug>).
@@ -20,9 +21,8 @@ export async function generateStaticParams() {
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** The story image at its `hero` size, falling back to the original. */
-function heroImage(story: News): { url: string; width?: number; height?: number; alt: string } | null {
-  const m: Media | null = typeof story.image === "object" && story.image ? story.image : null;
+/** An image at its `hero` size, falling back to the original. */
+function heroImage(m: Media | null): { url: string; width?: number; height?: number; alt: string } | null {
   if (!m) return null;
   const hero = m.sizes?.hero;
   if (hero?.url) return { url: hero.url, width: hero.width ?? undefined, height: hero.height ?? undefined, alt: m.alt };
@@ -34,11 +34,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const story = await getArticle(slug);
   if (!story) return {};
+  const meta = articleMeta(story);
   return pageMetadata({
-    title: `${story.title} | Ntuli Foundation`,
-    description: story.summary,
+    title: meta.title,
+    description: meta.description,
     path: `/news/${story.slug}`,
-    ogImage: heroImage(story) ?? undefined,
+    ogImage: heroImage(meta.image) ?? undefined,
   });
 }
 
@@ -73,7 +74,7 @@ export default async function Article({ params }: Props) {
   const story = await getArticle(slug);
   if (!story) notFound();
 
-  const image = heroImage(story);
+  const image = heroImage(typeof story.image === "object" ? story.image : null);
   const focus = typeof story.image === "object" ? focalStyle(story.image) : undefined;
   const portrait = image?.width && image?.height ? image.height > image.width : false;
 

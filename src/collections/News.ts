@@ -251,6 +251,48 @@ export const News: CollectionConfig = {
       },
     },
     {
+      type: "collapsible",
+      label: "Search and sharing",
+      admin: {
+        position: "sidebar",
+        initCollapsed: true,
+        condition: (_, siblingData) => siblingData?.storyType === "article",
+        description: "Optional. Changes how this article looks in Google results and when shared on social media or WhatsApp.",
+      },
+      fields: [
+        {
+          name: "seo",
+          type: "group",
+          label: false,
+          admin: { hideGutter: true },
+          fields: [
+            {
+              name: "title",
+              type: "text",
+              label: "Title",
+              maxLength: 60,
+              admin: { description: "What Google and social shares show as the title. Leave blank to use the headline." },
+            },
+            {
+              name: "description",
+              type: "textarea",
+              label: "Description",
+              maxLength: 160,
+              admin: { description: "Leave blank to use the summary." },
+            },
+            {
+              name: "image",
+              type: "upload",
+              relationTo: "media",
+              label: "Image",
+              filterOptions: { mimeType: { contains: "image/" } },
+              admin: { description: "Leave blank to use the story image." },
+            },
+          ],
+        },
+      ],
+    },
+    {
       // List column only: "On the site" / "Draft" badges. Stores nothing.
       name: "listStatus",
       type: "ui",
