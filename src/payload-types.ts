@@ -175,6 +175,8 @@ export interface Media {
    * Describe the image for someone who cannot see it — for example “Prof Ntuli carving a bone sculpture in the Kew studio”. For a PDF, its title is fine.
    */
   alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -548,6 +550,8 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

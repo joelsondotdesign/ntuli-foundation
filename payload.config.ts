@@ -62,11 +62,21 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || "" },
+    // The database holds the live site, so Payload must never reshape it on
+    // its own. Schema changes now go through migrations: after changing a
+    // collection or global, run `npx payload migrate:create <name>` in
+    // development and commit the files in src/migrations; the Vercel build
+    // applies them with `payload migrate` before `next build`.
+    push: false,
   }),
   plugins: [
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
       collections: { media: true },
+      // Keep the plugin's columns (media.prefix, media._objectkey) in the
+      // schema even locally, where Blob is off, so the schema is the same
+      // here and on Vercel, where it is on — one set of migrations for both.
+      alwaysInsertFields: true,
       token: process.env.BLOB_READ_WRITE_TOKEN,
       // Upload straight from the browser to Blob storage. Through the server,
       // Vercel rejects any request body over 4.5 MB — an ordinary phone
