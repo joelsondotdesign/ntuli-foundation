@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseInstagram } from "./instagram.ts";
+import { isInstagramNonPost, isInstagramProfile, parseInstagram } from "./instagram.ts";
 
 test("a reel URL is accepted and returned unchanged", () => {
   assert.equal(
@@ -54,4 +54,26 @@ test("a lookalike host is not mistaken for Instagram", () => {
 test("rubbish returns null", () => {
   assert.equal(parseInstagram("not a url"), null);
   assert.equal(parseInstagram(""), null);
+});
+
+test("a username-prefixed reel or post is accepted and embedded from the canonical path", () => {
+  assert.equal(parseInstagram("https://www.instagram.com/ntulifoundation/reel/C1a2b3c4d5e/"), "https://www.instagram.com/reel/C1a2b3c4d5e/");
+  assert.equal(parseInstagram("instagram.com/ntulifoundation/p/C1a2b3c4d5e/"), "https://instagram.com/p/C1a2b3c4d5e/");
+});
+
+test("only a single-segment path is called a profile", () => {
+  assert.equal(isInstagramProfile("https://instagram.com/ntulifoundation/"), true);
+  assert.equal(isInstagramProfile("https://instagram.com/ntulifoundation"), true);
+  assert.equal(isInstagramProfile("https://instagram.com/explore/tags/x"), false);
+  assert.equal(isInstagramProfile("https://instagram.com/ntulifoundation/reel/C1a2b3c4d5e/"), false);
+  assert.equal(isInstagramProfile("https://youtube.com/ntulifoundation"), false);
+});
+
+test("an Instagram address that is not a post gets the generic outcome", () => {
+  assert.equal(parseInstagram("https://instagram.com/explore/tags/x"), null);
+  assert.equal(isInstagramNonPost("https://instagram.com/explore/tags/x"), true);
+  assert.equal(isInstagramNonPost("https://instagram.com/ntulifoundation/"), true);
+  assert.equal(isInstagramNonPost("https://instagram.com/reel/C1a2b3c4d5e/"), false);
+  assert.equal(isInstagramNonPost("https://instagram.com/ntulifoundation/p/abc/"), false);
+  assert.equal(isInstagramNonPost("https://youtube.com/watch?v=x"), false);
 });

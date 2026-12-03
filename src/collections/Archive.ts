@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { parseYouTube } from "@/lib/youtube";
-import { isInstagramNonPost, parseInstagram } from "@/lib/instagram";
+import { isInstagramProfile, parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
 import { previewHref } from "../lib/preview";
@@ -69,7 +69,7 @@ export const Archive: CollectionConfig = {
       validate: (value: string | null | undefined) => {
         if (!value) return true;
         if (parseInstagram(value)) return true;
-        if (isInstagramNonPost(value)) return "That's an Instagram profile, not a post. Open the reel or post and copy its address.";
+        if (isInstagramProfile(value)) return "That's an Instagram profile, not a post. Open the reel or post and copy its address.";
         return "That does not look like an Instagram address. Copy it from your browser's address bar — it should contain instagram.com";
       },
     },
