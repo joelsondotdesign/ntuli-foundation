@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import type { SerializedAutoLinkNode, SerializedLinkNode } from "@payloadcms/richtext-lexical";
 import { RichText, type JSXConverter, type JSXConvertersFunction } from "@payloadcms/richtext-lexical/react";
 import SiteChrome from "@/components/SiteChrome";
-import { pageMetadata } from "@/lib/site";
+import { SITE, pageMetadata } from "@/lib/site";
 import { getArticle, getArticleSlugs } from "@/lib/content/queries";
 import { categoryLabel, focalStyle, siteDate } from "@/lib/content/format";
 import { linkHref } from "@/lib/content/richtext";
-import { articleMeta } from "@/lib/content/seo";
+import { articleJsonLd, articleMeta, jsonLd } from "@/lib/content/seo";
 import type { Media } from "@/payload-types";
 
 // An article published after the build renders on its first visit, then is
@@ -81,6 +81,7 @@ export default async function Article({ params }: Props) {
   return (
     <SiteChrome variant="bone">
       <link rel="stylesheet" href="/assets/css/article.css" precedence="default" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleJsonLd(story, SITE.origin)) }} />
 
       <section className="page-hero flat article-hero">
         <div className="container">

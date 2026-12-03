@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteChrome from "@/components/SiteChrome";
 import NewsRow from "@/components/NewsRow";
+import { eventJsonLd, jsonLd, sameAsUrls } from "@/lib/content/seo";
 import { SITE, pageMetadata } from "@/lib/site";
 import { getSettings, getHomeNews, getUpcomingEvents } from "@/lib/content/queries";
 import {
@@ -31,7 +32,7 @@ export default async function Home() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonLd({
               "@context": "https://schema.org",
               "@graph": [
                 {
@@ -52,7 +53,7 @@ export default async function Home() {
                     "Ubuntu",
                   ],
                   founder: { "@id": `${SITE.origin}/#pitika-ntuli` },
-                  sameAs: [],
+                  sameAs: sameAsUrls(settings),
                 },
                 {
                   "@type": "Person",
@@ -76,6 +77,15 @@ export default async function Home() {
             }),
           }}
         />
+
+        {showEventsSection(settings.showHomeEvents, events.length) && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: jsonLd(events.map((ev) => ({ "@context": "https://schema.org", ...eventJsonLd(ev, SITE.origin) }))),
+            }}
+          />
+        )}
 
         {/* Hero */}
         <section className="hero-home">

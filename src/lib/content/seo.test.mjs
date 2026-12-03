@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { articleMeta, robotsRules, sitemapEntries } from "./seo.ts";
+import { articleJsonLd, articleMeta, eventJsonLd, jsonLd, robotsRules, sameAsUrls, sitemapEntries } from "./seo.ts";
 
 const image = { id: 1, url: "/story.jpg", alt: "Story" };
 const override = { id: 2, url: "/share.jpg", alt: "Share" };
@@ -55,4 +55,55 @@ test("robotsRules: previews and other non-production deployments are kept out", 
 test("robotsRules: production (or not on Vercel) is crawlable, with the sitemap", () => {
   assert.deepEqual(robotsRules("production", o), { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` });
   assert.equal(robotsRules(undefined, o).sitemap, `${o}/sitemap.xml`);
+});
+
+test("sameAsUrls: filled profiles only, blank means absent", () => {
+  assert.deepEqual(sameAsUrls({ x: "https://x.com/ntulifdn", instagram: "  " }), ["https://x.com/ntulifdn"]);
+  assert.deepEqual(sameAsUrls({}), []);
+});
+
+const ev = (over) => ({ id: 1, title: "Open day", startDate: "2027-01-15T08:00:00.000Z", location: "Kew", actionType: "button", actionLabel: "Book", actionUrl: "https://example.org/book", ...over });
+
+test("eventJsonLd: core fields, organiser, and a place without a hardcoded city", () => {
+  const j = eventJsonLd(ev({}), o);
+  assert.equal(j["@type"], "Event");
+  assert.equal(j.name, "Open day");
+  assert.equal(j.startDate, "2027-01-15T08:00:00.000Z");
+  assert.equal(j.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
+  assert.equal(j.eventStatus, "https://schema.org/EventScheduled");
+  assert.deepEqual(j.location, { "@type": "Place", name: "Kew", address: { "@type": "PostalAddress", addressCountry: "ZA" } });
+  assert.deepEqual(j.organizer, { "@id": `${o}/#organisation` });
+});
+
+test("eventJsonLd: url only for a button with an https address", () => {
+  assert.equal(eventJsonLd(ev({}), o).url, "https://example.org/book");
+  assert.equal("url" in eventJsonLd(ev({ actionType: "label", actionUrl: null }), o), false);
+  assert.equal("url" in eventJsonLd(ev({ actionUrl: "mailto:info@ntulifoundation.org" }), o), false);
+  assert.equal("url" in eventJsonLd(ev({ actionType: "none", actionUrl: null }), o), false);
+});
+
+const article = (image) => ({ title: "T", summary: "S", slug: "t", date: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-02T00:00:00.000Z", image });
+
+test("articleJsonLd: fields, and an absolute share image", () => {
+  const j = articleJsonLd(article({ id: 1, url: "/api/media/file/x.webp", alt: "a" }), o);
+  assert.equal(j["@type"], "NewsArticle");
+  assert.equal(j.headline, "T");
+  assert.equal(j.datePublished, "2026-11-01T00:00:00.000Z");
+  assert.equal(j.dateModified, "2026-11-02T00:00:00.000Z");
+  assert.equal(j.image, `${o}/api/media/file/x.webp`);
+  assert.deepEqual(j.author, { "@id": `${o}/#organisation` });
+  assert.deepEqual(j.publisher, { "@id": `${o}/#organisation` });
+  assert.equal(j.mainEntityOfPage, `${o}/news/t`);
+});
+
+test("articleJsonLd: absolute media URLs are kept, and no image means no image key", () => {
+  assert.equal(articleJsonLd(article({ id: 1, url: "https://blob.example/x.webp", alt: "a" }), o).image, "https://blob.example/x.webp");
+  assert.equal("image" in articleJsonLd(article(null), o), false);
+  assert.equal("image" in articleJsonLd(article(5), o), false);
+});
+
+test("jsonLd: valid JSON with < escaped so a stored </script> cannot break out", () => {
+  const out = jsonLd({ a: "</script><script>alert(1)</script>" });
+  assert.equal(out.includes("<"), false);
+  assert.deepEqual(JSON.parse(out), { a: "</script><script>alert(1)</script>" });
 });

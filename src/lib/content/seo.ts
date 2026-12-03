@@ -1,4 +1,5 @@
-import type { Media, News } from "../../payload-types";
+import type { Event, Media, News, SiteSetting } from "../../payload-types";
+import { visibleSocials } from "./format.ts";
 
 const SUFFIX = " | Ntuli Foundation";
 
@@ -54,5 +55,56 @@ export function robotsRules(
   return {
     rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] },
     sitemap: `${origin}/sitemap.xml`,
+  };
+}
+
+/** Serialises structured data for a <script type="application/ld+json">; `<` is escaped so stored text cannot close the tag. */
+export function jsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+const absolute = (url: string, origin: string): string => (/^https?:\/\//i.test(url) ? url : `${origin}${url}`);
+
+/** The Foundation's filled-in social profiles, for the organisation's `sameAs`. */
+export function sameAsUrls(s: Partial<SiteSetting>): string[] {
+  return visibleSocials(s).map((x) => x.href);
+}
+
+export function eventJsonLd(
+  e: Pick<Event, "title" | "startDate" | "location" | "actionType" | "actionUrl">,
+  origin: string,
+): Record<string, unknown> {
+  const url = e.actionType === "button" ? e.actionUrl?.trim() : undefined;
+  return {
+    "@type": "Event",
+    name: e.title,
+    startDate: e.startDate,
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    eventStatus: "https://schema.org/EventScheduled",
+    location: {
+      "@type": "Place",
+      name: e.location,
+      address: { "@type": "PostalAddress", addressCountry: "ZA" },
+    },
+    organizer: { "@id": `${origin}/#organisation` },
+    ...(url && url.toLowerCase().startsWith("https:") ? { url } : {}),
+  };
+}
+
+export function articleJsonLd(
+  doc: Pick<News, "title" | "summary" | "image" | "slug" | "date" | "updatedAt"> & { seo?: Partial<NonNullable<News["seo"]>> | null },
+  origin: string,
+): Record<string, unknown> {
+  const img = articleMeta(doc).image?.url;
+  return {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: doc.title,
+    datePublished: doc.date,
+    dateModified: doc.updatedAt,
+    ...(img ? { image: absolute(img, origin) } : {}),
+    author: { "@id": `${origin}/#organisation` },
+    publisher: { "@id": `${origin}/#organisation` },
+    mainEntityOfPage: `${origin}/news/${doc.slug}`,
   };
 }
