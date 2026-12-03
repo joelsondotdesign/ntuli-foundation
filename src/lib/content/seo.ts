@@ -44,14 +44,18 @@ export function sitemapEntries(
 }
 
 /**
- * Only the live production site (or a local run, where VERCEL_ENV is unset)
- * may be crawled; previews and other deployments are closed to everyone.
+ * Only the live site (or a local run, where VERCEL_ENV is unset) may be
+ * crawled. On Vercel that means a production deployment whose SITE_URL is the
+ * real origin; previews, and the pre-cutover *.vercel.app production deploy,
+ * are closed to everyone.
  */
 export function robotsRules(
   vercelEnv: string | undefined,
+  siteUrl: string | undefined,
   origin: string,
 ): { rules: { userAgent: string; allow?: string; disallow?: string | string[] }; sitemap?: string } {
-  if (vercelEnv && vercelEnv !== "production") return { rules: { userAgent: "*", disallow: "/" } };
+  const closed = { rules: { userAgent: "*", disallow: "/" } };
+  if (vercelEnv && (vercelEnv !== "production" || (siteUrl ?? "").replace(/\/+$/, "") !== origin)) return closed;
   return {
     rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] },
     sitemap: `${origin}/sitemap.xml`,

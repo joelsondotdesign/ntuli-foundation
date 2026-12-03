@@ -14,11 +14,13 @@ The database on Neon (the `main` branch) is now the **live** site's database. Tw
 
 Changes to the layout of the content in future (a new field, a new collection) work like this: the developer runs `npx payload migrate:create <name>` on their own computer, against the `development` branch, and commits the new files in `src/migrations`. When that is deployed, the Vercel build applies them to the live database by itself (`payload migrate`).
 
-**Before every production deploy**, check the migrations (see "Check the migrations", Part 8). If Payload ever says "It looks like you've run Payload in dev mode", **stop, do not deploy, and get the developer.** Deploying then would skip the migrations without telling you.
+**Before every production deploy**, check the migrations (see 5c in Part 5). If Payload ever says "It looks like you've run Payload in dev mode", **stop, do not deploy, and get the developer.** Deploying then would skip the migrations without telling you.
 
 ## Before launch: decisions for you
 
 - [ ] **The archive item "Never lose the child inside you" is saved as a draft**, because its YouTube video no longer exists. Decide: replace the video link with a working one and publish it, or leave it as a draft (it will not appear on the site). In the admin: Archive, open the item, change the video link, then Publish.
+- [ ] **Real social media URLs** for the Foundation are entered in the admin (Site settings), replacing any placeholders.
+- [ ] Plan the **handover**: a short written guide and a screen recording of the four things the Foundation will actually do (add a news item, add an event, add an archive video, change contact details). A five-minute video gets rewatched; documentation rarely does.
 - [ ] Make sure you can find the login for **domains.co.za** (where the domain's DNS is managed), before the day of the switch.
 - [ ] Have the mailbox details ready from domains.co.za mail: host, port, username, password and the "from" address.
 
@@ -69,7 +71,7 @@ What these are for: the invitation and password-reset emails sent from the admin
 
 If a required setting is missing, the build stops and names the missing setting. That is intended: fix it and redeploy.
 
-## Part 5. Before the first deploy: two checks from your computer
+## Part 5. Before the first deploy: three checks from your computer
 
 These run on **the computer that has the project's `media` folder** (the 16 images and PDFs). Open a Terminal in the project folder. They only read the database, so the `development` branch set in Part 1 is fine.
 
@@ -88,7 +90,15 @@ The upload needs the Blob token, but you should not save it in a file. The simpl
 - [ ] Then the real run. In the Terminal type the command with the token in front (replace the placeholder with the token you copied):
   `BLOB_READ_WRITE_TOKEN=<paste-token-here> npx payload run scripts/upload-media-to-blob.ts`
 - [ ] You should see all 16 files reported as uploaded (or "already there" if you run it twice), and no failures.
-- [ ] Clear the line from your Terminal history if you wish (`history -c`, or simply close the Terminal window). The token was never written into a file.
+- [ ] Afterwards, close the Terminal window so the token is not kept in its history. (Starting the command with a single space also keeps it out of history in most Macs' default Terminal.) The token was never written into a file.
+
+**5c. Check the migrations (before every production deploy, including this first one)**
+
+This one needs the **production** (Neon `main`) connection string. Do not edit `.env.local` for it. Instead type the string in front of the command, for this one run only, so your everyday setup stays pointed at `development`. Start the line with a space and close the Terminal window afterwards.
+
+- [ ] Run (with the pooled `main` string from Part 1 in place of the placeholder, keeping the quotes):
+  ` DATABASE_URL='<pooled-main-connection-string>' npx payload migrate:status`
+- [ ] You should see every migration listed as run (Yes), and **no** entry called "dev". On the very first deploy, some may show as not run; that is fine, the Vercel build applies them. If there is a "dev" entry, or Payload says "It looks like you've run Payload in dev mode", **stop and do not deploy. Get the developer.**
 
 ## Part 6. Adobe Fonts
 
@@ -100,9 +110,9 @@ The site's fonts come from Adobe Fonts (kit id `kew7yxz`). The kit only serves f
 
 ## Part 7. First deploy, and testing on the preview address
 
-- [ ] In Vercel, **Deployments**, click **Redeploy** (or push to `main`) and wait for the build. You should see the status **Ready**. In the build log you should see the migrations applied before the site builds.
+- [ ] In Vercel, **Deployments**, click **Redeploy** (or push to `main`) and wait for the build. You should see the status **Ready**. In the build log you will see "Migrating: <name>" lines only when there is something new to apply, so a quiet log is fine.
 - [ ] Click **Visit**. You should see the Ntuli Foundation site, with the correct fonts and images.
-- [ ] Open the address followed by `/robots.txt`. On a preview deployment (a deploy from any branch other than `main`) it blocks everything (`Disallow: /`), so Google does not index test copies. Note that the first deploy from `main` is a *production* deployment, so on its `*.vercel.app` address robots.txt will already allow crawlers; that is expected, and nothing links to that address.
+- [ ] Open the address followed by `/robots.txt`. It should say `Disallow: /` and have no Sitemap line. That is deliberate: until you set `SITE_URL` to the real address at the switch-over (Part 8), the test site hides itself from Google automatically, even on its `*.vercel.app` production address.
 - [ ] Open the address followed by `/sitemap.xml`. You should see a list of page addresses.
 
 Now go through the checks the spec requires before the switch-over:
@@ -117,20 +127,12 @@ Now go through the checks the spec requires before the switch-over:
   - [ ] Log in as that Editor. Create, edit, preview and publish one of each type: a **News item**, an **Event**, an **Archive entry**, an **Our team** member.
   - [ ] Upload an image and a PDF in **Images & PDFs**. Both should upload and show.
   - [ ] Paste a YouTube link into an Archive entry. It should show a working video.
-  - [ ] **Publish and unpublish** a story: publish it and check it appears on the public site; unpublish it and check it disappears (it may take up to an hour to disappear from the public pages if you do not trigger a refresh; the developer can confirm).
+  - [ ] **Publish and unpublish** a story: publish it and check it appears on the public site; unpublish it and check it disappears (it should disappear within seconds; if it is still there after a minute, stop and tell the developer).
   - [ ] **Preview a draft**: create a new News item and leave it as a draft. Click the admin's **Preview** button. You should see the real page with your unpublished text, only while you are signed in. Opening the same address in a private window should show the page as not found.
   - [ ] Delete the test items you created (or unpublish them) so they do not appear on the live site later.
 - [ ] **Lighthouse before and after**: in Chrome, open the developer tools, **Lighthouse** tab, run it on the live site and on the preview for the home page. Write down the scores. Any drop should be a number, not an opinion; tell the developer if there is a drop.
 
-## Part 8. Check the migrations (before every production deploy)
-
-This is for the developer, or for you with the developer's help. In a Terminal in the project folder, with `DATABASE_URL` in `.env.local` temporarily set to the pooled string for Neon `main` (production):
-
-- [ ] Run: `npx payload migrate:status`
-- [ ] You should see every migration listed as run (Yes), and **no** entry called "dev". If anything shows as not run, the Vercel build will apply it; that is normal. If there is a "dev" entry, or Payload says "It looks like you've run Payload in dev mode", **stop and do not deploy.**
-- [ ] Put the `development` string back in `.env.local` afterwards.
-
-## Part 9. The switch-over (Phase 5)
+## Part 8. The switch-over (Phase 5)
 
 Do this only when Part 7 is fully ticked and you have agreed a date with the developer. The live site carries on untouched until the DNS records change.
 
@@ -144,10 +146,10 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 - [ ] In Vercel, **Settings, Domains**, add `www.ntulifoundation.org` and `ntulifoundation.org`. Vercel will show you the exact DNS records to create. **Copy those values exactly from Vercel's screen; do not use values from anywhere else.**
 - [ ] At domains.co.za, add the records Vercel shows: an `A` record and a `CNAME` record. **Do not change the nameservers**, and do not touch any `MX` records. That is what keeps email working.
 - [ ] Back in Vercel, **Settings, Domains**: wait for both domains to show a tick (Valid configuration). Vercel issues the SSL certificate (the padlock) by itself. This can take a few minutes up to a few hours.
-- [ ] Open `https://www.ntulifoundation.org`. You should see the new site with the padlock. Also check `https://ntulifoundation.org` goes to the `www` address.
+- [ ] Open `https://www.ntulifoundation.org`. You should see the new site with the padlock. Then look at what Vercel shows for `ntulifoundation.org` (the version without `www`) under Domains, and check that it behaves as Vercel says it will (usually it redirects to `www`).
 - [ ] Set **`SITE_URL`** (Production) to `https://www.ntulifoundation.org` (**Settings, Environment Variables**, edit, save), then **redeploy**: **Deployments**, the latest one, the three-dot menu, **Redeploy**. This makes invitation and reset emails link to the real address.
 - [ ] Send a test invitation or password reset. The link in the email should start with `https://www.ntulifoundation.org`.
-- [ ] Open `https://www.ntulifoundation.org/robots.txt`. On the live domain it should now allow search engines (it should no longer say `Disallow: /` for everything; only `/admin`, `/api` and `/preview` stay blocked) and mention the sitemap.
+- [ ] Open `https://www.ntulifoundation.org/robots.txt`. On the live domain it should now show `Allow: /` and a `Sitemap:` line. (Until you set `SITE_URL` and redeploy, the site stays hidden from Google. This is the step that opens it up.)
 - [ ] Send a test email to an address at the Foundation's domain from outside, to confirm email still arrives (MX untouched).
 
 **Search Console** (search.google.com/search-console)
@@ -161,7 +163,7 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 - [ ] **Leave the cPanel files in place for two weeks.** Do not delete or cancel the old hosting. The old site is still there intact.
 - [ ] After two weeks of stable running, decommission the old site (and only then).
 
-## Part 10. If something goes wrong (rollback)
+## Part 9. If something goes wrong (rollback)
 
 - [ ] **A bad deploy:** in Vercel, **Deployments**, find the last good one, open the three-dot menu and choose **Promote to Production** (also called "Instant Rollback"). The site returns to that version straight away. If the bad deploy included database changes, speak to the developer before rolling back.
 - [ ] **The domain itself:** at domains.co.za, put the DNS record(s) you changed back to the values you wrote down (the cPanel host). Because you lowered the TTL a day ahead, this takes effect quickly. This only works while the old cPanel site is still in place, so keep it for the two weeks.
@@ -198,4 +200,4 @@ Do this only when Part 7 is fully ticked and you have agreed a date with the dev
 
 `src/lib/env.ts` (`missingProductionEnv`) lists what Vercel needs: always `DATABASE_URL`, `PAYLOAD_SECRET` (32+ characters) and `BLOB_READ_WRITE_TOKEN`; in production also `SITE_URL` and `SMTP_HOST`.
 
-**Search and drafts:** `src/app/robots.ts` blocks all crawling on preview deployments (driven by `VERCEL_ENV`); the sitemap is `src/app/(site)/sitemap.ts` (served at `/sitemap.xml`). Draft preview is the admin's Preview button, which goes through `src/app/(site)/preview/route.ts`.
+**Search and drafts:** `src/app/robots.ts` (rules in `robotsRules`, `src/lib/content/seo.ts`) blocks all crawling unless the deployment is Vercel production **and** `SITE_URL` equals the real origin, or it is a local run; the sitemap is `src/app/(site)/sitemap.ts` (served at `/sitemap.xml`). Draft preview is the admin's Preview button, which goes through `src/app/(site)/preview/route.ts`.

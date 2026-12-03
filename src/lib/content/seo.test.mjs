@@ -47,14 +47,22 @@ test("sitemapEntries: the six pages, then one entry per published article", () =
 });
 
 test("robotsRules: previews and other non-production deployments are kept out", () => {
-  assert.equal(robotsRules("preview", o).rules.disallow, "/");
-  assert.equal(robotsRules("preview", o).sitemap, undefined);
-  assert.equal(robotsRules("development", o).sitemap, undefined);
+  assert.equal(robotsRules("preview", o, o).rules.disallow, "/");
+  assert.equal(robotsRules("preview", o, o).sitemap, undefined);
+  assert.equal(robotsRules("development", undefined, o).sitemap, undefined);
 });
 
-test("robotsRules: production (or not on Vercel) is crawlable, with the sitemap", () => {
-  assert.deepEqual(robotsRules("production", o), { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` });
-  assert.equal(robotsRules(undefined, o).sitemap, `${o}/sitemap.xml`);
+test("robotsRules: production is closed until SITE_URL is the real site", () => {
+  assert.equal(robotsRules("production", "https://x.vercel.app", o).rules.disallow, "/");
+  assert.equal(robotsRules("production", "https://x.vercel.app", o).sitemap, undefined);
+  assert.equal(robotsRules("production", undefined, o).rules.disallow, "/");
+});
+
+test("robotsRules: production with the real SITE_URL, or a local run, is crawlable with the sitemap", () => {
+  const open = { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` };
+  assert.deepEqual(robotsRules("production", o, o), open);
+  assert.deepEqual(robotsRules("production", `${o}/`, o), open);
+  assert.deepEqual(robotsRules(undefined, undefined, o), open);
 });
 
 test("sameAsUrls: filled profiles only, blank means absent", () => {
