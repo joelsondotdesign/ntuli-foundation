@@ -6,6 +6,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { emailAdapter } from "./src/lib/email";
+import { missingProductionEnv } from "./src/lib/env";
 import { Users } from "./src/collections/Users";
 import { Media } from "./src/collections/Media";
 import { News } from "./src/collections/News";
@@ -16,14 +17,15 @@ import { SiteSettings } from "./src/globals/SiteSettings";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// On Vercel, uploads must go to Blob storage: without the token the plugin
-// switches itself off and Payload writes to the function's disk, which is
-// read-only or wiped between requests — uploads would appear to work and then
-// vanish. Fail the deploy instead. (Checked on VERCEL, not NODE_ENV, so local
-// production builds — npm run smoke — still work with local disk storage.)
-if (process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
+// On Vercel, fail the deploy rather than run half-configured. Without the Blob
+// token the storage plugin switches itself off and Payload writes uploads to
+// the function's disk, which is read-only or wiped between requests — uploads
+// would appear to work and then vanish. (Checked on VERCEL, not NODE_ENV, so
+// local production builds — npm run smoke — still work with local settings.)
+const missingEnv = missingProductionEnv(process.env);
+if (missingEnv.length > 0) {
   throw new Error(
-    "BLOB_READ_WRITE_TOKEN is not set. Create a Blob store in the Vercel project (Storage → Blob) and connect it, then redeploy.",
+    `Missing settings on Vercel: ${missingEnv.join(", ")}. Add them in Project → Settings → Environment Variables, then redeploy.`,
   );
 }
 
@@ -60,11 +62,27 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || "" },
+    // The database holds the live site, so Payload must never reshape it on
+    // its own. Schema changes now go through migrations: after changing a
+    // collection or global, run `npx payload migrate:create <name>` in
+    // development and commit the files in src/migrations; the Vercel build
+    // applies them with `payload migrate` before `next build`.
+    push: false,
   }),
   plugins: [
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      collections: { media: true },
+      // Media is public, so images are served straight from the Blob CDN
+      // (each file's `url` is its https://<store>.public.blob.vercel-storage.com
+      // address) rather than through /api/media/file/…, which runs a function
+      // and a database lookup per image. Per the spec, no visitor request
+      // touches the database. This changes no columns: the fields come from
+      // `alwaysInsertFields` below.
+      collections: { media: { disablePayloadAccessControl: true } },
+      // Keep the plugin's columns (media.prefix, media._objectkey) in the
+      // schema even locally, where Blob is off, so the schema is the same
+      // here and on Vercel, where it is on — one set of migrations for both.
+      alwaysInsertFields: true,
       token: process.env.BLOB_READ_WRITE_TOKEN,
       // Upload straight from the browser to Blob storage. Through the server,
       // Vercel rejects any request body over 4.5 MB — an ordinary phone

@@ -36,7 +36,7 @@ export function pathsFor(kind: Revalidatable): RevalidateTarget[] | "all" {
     case "site-settings":
       return "all";
     case "news":
-      return ["/", "/news", "/archive", ARTICLE_PAGES];
+      return ["/", "/news", "/archive", "/sitemap.xml", ARTICLE_PAGES];
   }
 }
 

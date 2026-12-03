@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref, newsPreviewPath } from "../lib/preview";
 import { storyEditor } from "../lib/richTextEditor";
 
 /**
@@ -42,6 +43,9 @@ export const News: CollectionConfig = {
     defaultColumns: ["title", "date", "category", "listStatus"],
     description: "Books, exhibitions, opinions and announcements. The newest published item is featured on the News page, and the newest three appear on the home page.",
     group: "Content",
+    // Opens the real page with this item’s latest changes, published or not: an
+    // article on its own page, a link-out story on the News page.
+    preview: (doc) => previewHref(newsPreviewPath(doc)),
   },
   versions: { drafts: true },
   hooks: {
@@ -249,6 +253,48 @@ export const News: CollectionConfig = {
         condition: (_, siblingData) => Boolean(siblingData?.alsoInArchive),
         description: "The small line under the title in the Archive, e.g. 2026 · Poetry collection · Botsotso. Leave blank to use the year and category.",
       },
+    },
+    {
+      type: "collapsible",
+      label: "Search and sharing",
+      admin: {
+        position: "sidebar",
+        initCollapsed: true,
+        condition: (_, siblingData) => siblingData?.storyType === "article",
+        description: "Optional. Changes how this article looks in Google results and when shared on social media or WhatsApp.",
+      },
+      fields: [
+        {
+          name: "seo",
+          type: "group",
+          label: false,
+          admin: { hideGutter: true },
+          fields: [
+            {
+              name: "title",
+              type: "text",
+              label: "Title",
+              maxLength: 60,
+              admin: { description: "What Google and social shares show as the title. Leave blank to use the headline." },
+            },
+            {
+              name: "description",
+              type: "textarea",
+              label: "Description",
+              maxLength: 160,
+              admin: { description: "Leave blank to use the summary." },
+            },
+            {
+              name: "image",
+              type: "upload",
+              relationTo: "media",
+              label: "Image",
+              filterOptions: { mimeType: { contains: "image/" } },
+              admin: { description: "Leave blank to use the story image." },
+            },
+          ],
+        },
+      ],
     },
     {
       // List column only: "On the site" / "Draft" badges. Stores nothing.

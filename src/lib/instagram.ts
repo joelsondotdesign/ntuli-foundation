@@ -10,6 +10,23 @@
  * whatever Phase 3 puts in `embed.url` is always safe to use as an href.
  */
 export function parseInstagram(input: string): string | null {
+  const url = instagramUrl(input);
+  const post = url && POST_PATH.exec(url.pathname);
+  if (!url || !post) return null;
+
+  // Embed from the canonical /<kind>/<id>, dropping any /<username>/ prefix.
+  url.pathname = `/${post[1]}/${post[2]}/`;
+  url.protocol = "https:";
+  return url.toString();
+}
+
+/**
+ * Only a post or reel can be shown: /reel/<id>, /reels/<id>, /p/<id>, /tv/<id>,
+ * each optionally behind a /<username>/ segment (Instagram generates both).
+ */
+const POST_PATH = /^\/(?:[^/]+\/)?(reel|reels|p|tv)\/([^/]+)/;
+
+function instagramUrl(input: string): URL | null {
   const raw = input.trim();
   if (!raw) return null;
 
@@ -24,7 +41,12 @@ export function parseInstagram(input: string): string | null {
 
   const host = url.hostname.replace(/^www\./, "");
   if (host !== "instagram.com" && !host.endsWith(".instagram.com")) return null;
+  return url;
+}
 
-  url.protocol = "https:";
-  return url.toString();
+/** A bare profile address: a single path segment, e.g. instagram.com/<user>/. */
+export function isInstagramProfile(input: string): boolean {
+  const url = instagramUrl(input);
+  if (!url || POST_PATH.test(url.pathname)) return false;
+  return url.pathname.split("/").filter(Boolean).length === 1;
 }

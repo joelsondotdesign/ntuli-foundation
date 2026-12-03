@@ -175,6 +175,8 @@ export interface Media {
    * Describe the image for someone who cannot see it — for example “Prof Ntuli carving a bone sculpture in the Kew studio”. For a PDF, its title is fine.
    */
   alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -277,6 +279,20 @@ export interface News {
    * The small line under the title in the Archive, e.g. 2026 · Poetry collection · Botsotso. Leave blank to use the year and category.
    */
   creditLine?: string | null;
+  seo?: {
+    /**
+     * What Google and social shares show as the title. Leave blank to use the headline.
+     */
+    title?: string | null;
+    /**
+     * Leave blank to use the summary.
+     */
+    description?: string | null;
+    /**
+     * Leave blank to use the story image.
+     */
+    image?: (number | null) | Media;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -534,6 +550,8 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -597,6 +615,13 @@ export interface NewsSelect<T extends boolean = true> {
   body?: T;
   alsoInArchive?: T;
   creditLine?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

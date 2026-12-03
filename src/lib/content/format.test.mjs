@@ -61,6 +61,10 @@ test("mediaSrc picks the size, falls back to url, and ignores unpopulated relati
   assert.equal(mediaSrc({ url: "/a.webp", sizes: { card: { url: "/a-1024.webp" } } }, "card"), "/a-1024.webp");
   assert.equal(mediaSrc({ url: "/a.webp", sizes: { card: { url: null } } }, "card"), "/a.webp");
   assert.equal(mediaSrc({ url: "/a.webp" }), "/a.webp");
+  // On Vercel the URLs are absolute Blob CDN addresses; they pass through unchanged.
+  const blob = "https://store.public.blob.vercel-storage.com";
+  assert.equal(mediaSrc({ url: `${blob}/a.webp`, sizes: { card: { url: `${blob}/a-1024.webp` } } }, "card"), `${blob}/a-1024.webp`);
+  assert.equal(mediaSrc({ url: `${blob}/a.webp` }, "hero"), `${blob}/a.webp`);
   assert.equal(mediaSrc(12), null);
   assert.equal(mediaSrc(null), null);
   assert.equal(mediaSrc(undefined), null);

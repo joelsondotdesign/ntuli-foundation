@@ -1,0 +1,65 @@
+/* ============================================================
+   Draft preview bar. Linked by PreviewBanner, so it loads only
+   while a signed-in editor is previewing — visitors never fetch it.
+
+   Colours come from main.css's theme variables, swapped: --bone
+   text on an --ink ground. Light theme: #ede4d0 on #1e2126;
+   dark theme (where the two invert): #262017 on #f1eadd. Both
+   are well above 4.5:1. The Exit link is the same colour,
+   underlined and bold, with a 44px-tall target.
+   ============================================================ */
+
+.preview-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* above the cookie notice (80), below the overlay (90) and loader (100) */
+  z-index: 85;
+  padding: 6px var(--gutter) calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 -8px 24px rgba(23, 19, 16, 0.18);
+}
+
+.preview-banner p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 12px;
+  text-align: center;
+  color: inherit;
+}
+
+.preview-banner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.preview-banner a:hover { text-decoration-thickness: 2px; }
+.preview-banner a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Keep the end of the page and the cookie notice clear of the bar
+   (one line, 56px tall; on phones it wraps to two, about 80px).
+   React places this file before main.css in <head>, so these
+   overrides need more specificity than main.css's own rules. */
+html body { padding-bottom: 56px; }
+body .cookie { bottom: 80px; }
+@media (max-width: 600px) {
+  html body { padding-bottom: 88px; }
+  body .cookie { bottom: 104px; }
+}

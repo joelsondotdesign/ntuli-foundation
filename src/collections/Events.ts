@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref } from "../lib/preview";
 
 export const Events: CollectionConfig = {
   slug: "events",
@@ -11,6 +12,8 @@ export const Events: CollectionConfig = {
     defaultColumns: ["title", "startDate", "location", "listStatus"],
     description: "Events shown on the home page. Anything whose date has passed drops off the site automatically — you do not need to delete it.",
     group: "Content",
+    // Events appear on the home page.
+    preview: () => previewHref("/"),
   },
   versions: { drafts: true },
   access: {

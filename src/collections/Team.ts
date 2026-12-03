@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref } from "../lib/preview";
 
 /**
  * The Our team page: the founders and the team, one entry per person.
@@ -20,6 +21,7 @@ export const Team: CollectionConfig = {
     description:
       "Everyone on the Our team page, founders included. Drag the rows to change the order they appear in.",
     group: "Content",
+    preview: () => previewHref("/our-team"),
   },
   versions: { drafts: true },
   hooks: {

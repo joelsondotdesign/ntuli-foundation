@@ -25,8 +25,8 @@ import { createHash } from "node:crypto";
  * content on purpose, update these and say so; if they move unexpectedly,
  * that is a regression in visible markup.
  *
- *   /             f14c64900bb3f46e49133c32a575975cf4c7f1c203294ad3496a0c82400ff53d
- *                 (media src paths; hidden Upcoming events section no longer in the markup)
+ *   /             41e1d5e74deb5fbb99cd41f3197b57c3edbaba407493bbaf0cd91723257b3d98
+ *                 (media src paths; hidden Upcoming events section no longer in the markup; Phase 4: the Foundation's JSON-LD `sameAs` now lists the social profiles from Site settings, was `[]` — the only raw-diff line vs the previous baseline f14c6490…)
  *   /what-we-do   0999a206a4b36a4d8226694b9a1e40da4befb40b2ac1c733e64aa9e9859b5ab9
  *                 (pre-Phase-3 markup apart from the theme-fixes.css link below)
  *   /our-team     fe818909531671635cc43ec19b49eb80697f071bc2c987574a10962b0578f28c

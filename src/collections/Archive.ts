@@ -1,8 +1,9 @@
 import type { CollectionConfig } from "payload";
 import { parseYouTube } from "@/lib/youtube";
-import { parseInstagram } from "@/lib/instagram";
+import { isInstagramProfile, parseInstagram } from "@/lib/instagram";
 import { checkWebAddress } from "../lib/urls";
 import { revalidateHooks } from "../lib/content/revalidate";
+import { previewHref } from "../lib/preview";
 import { storyEditor } from "../lib/richTextEditor";
 
 export const Archive: CollectionConfig = {
@@ -14,6 +15,7 @@ export const Archive: CollectionConfig = {
     defaultColumns: ["title", "type", "creditLine", "listStatus"],
     description: "Films, lectures, essays and published writing. Videos and writing are filtered separately on the site.",
     group: "Content",
+    preview: () => previewHref("/archive"),
   },
   orderable: true,
   versions: { drafts: true },
@@ -66,7 +68,9 @@ export const Archive: CollectionConfig = {
       },
       validate: (value: string | null | undefined) => {
         if (!value) return true;
-        return parseInstagram(value) ? true : "That does not look like an Instagram address. Copy it from your browser's address bar — it should contain instagram.com";
+        if (parseInstagram(value)) return true;
+        if (isInstagramProfile(value)) return "That's an Instagram profile, not a post. Open the reel or post and copy its address.";
+        return "That does not look like an Instagram address. Copy it from your browser's address bar — it should contain instagram.com";
       },
     },
     {
