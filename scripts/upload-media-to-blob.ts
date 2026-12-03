@@ -10,18 +10,19 @@
  * missing. It only READS the database; it never writes to it.
  *
  * WHERE THE PLUGIN LOOKS (@payloadcms/storage-vercel-blob 3.94.2, our options
- * in payload.config.ts: collections { media: true }, no `prefix`, no
- * `useCompositePrefixes`, `clientUploads: true`, default `access: "public"`):
+ * in payload.config.ts: collections { media: { disablePayloadAccessControl:
+ * true } }, no `prefix`, no `useCompositePrefixes`, `clientUploads: true`,
+ * default `access: "public"`):
  *
- *  - A row's `url` is `/api/media/file/<filename>` (the plugin does not set
- *    disablePayloadAccessControl), and each size's url is the same with that
- *    size's own `filename`. Payload's static handler then calls the adapter's
- *    staticHandler -> getFile() (storage-vercel-blob/dist/getFile.js).
- *  - getFile() asks getFilePrefix() (plugin-cloud-storage/dist/utilities/
- *    getFilePrefix.js) for the object's folder: the doc's `prefix` joined with
- *    its `_objectKey` (buildPrefixWithObjectKey.js). Our rows have neither (no
- *    `prefix` option is set, and `_objectKey` is only filled for new uploads),
- *    so the folder is "".
+ *  - With disablePayloadAccessControl, a row's `url` (and each size's url) is
+ *    the file's public Blob address, built on every read by the plugin's
+ *    afterRead hook (plugin-cloud-storage/dist/hooks/afterRead.js) through the
+ *    adapter's generateURL(). Visitors' browsers fetch that address directly;
+ *    nothing goes through /api/media/file/.
+ *  - The hook first works out the object's folder: the row's `prefix` joined
+ *    with its `_objectKey` (buildPrefixWithObjectKey.js). Our rows have an
+ *    empty `prefix` ('' since the blob_storage_columns migration) and no
+ *    `_objectKey` (it is only filled for new uploads), so the folder is "".
  *  - generateURL() (storage-vercel-blob/dist/generateURL.js) then calls
  *    buildStoragePathData() (plugin-cloud-storage/dist/utilities/
  *    buildStoragePathData.js): with no doc prefix and no collection prefix the
@@ -29,8 +30,7 @@
  *    folder — and buildBlobUrl() encodeURIComponent()s it onto the base URL.
  *  - The base URL is `https://<storeId>.public.blob.vercel-storage.com`, where
  *    <storeId> is taken from the token (`vercel_blob_rw_<storeId>_<secret>`,
- *    lower-cased) in storage-vercel-blob/dist/index.js. getFile() then does
- *    head(<that URL>) and fetches it.
+ *    lower-cased) in storage-vercel-blob/dist/index.js.
  *
  * So each of a row's files (the original and every size, see mediaFiles) must
  * sit in the store at pathname === its filename, with no random suffix. That

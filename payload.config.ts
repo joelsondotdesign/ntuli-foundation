@@ -72,7 +72,13 @@ export default buildConfig({
   plugins: [
     vercelBlobStorage({
       enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      collections: { media: true },
+      // Media is public, so images are served straight from the Blob CDN
+      // (each file's `url` is its https://<store>.public.blob.vercel-storage.com
+      // address) rather than through /api/media/file/…, which runs a function
+      // and a database lookup per image. Per the spec, no visitor request
+      // touches the database. This changes no columns: the fields come from
+      // `alwaysInsertFields` below.
+      collections: { media: { disablePayloadAccessControl: true } },
       // Keep the plugin's columns (media.prefix, media._objectkey) in the
       // schema even locally, where Blob is off, so the schema is the same
       // here and on Vercel, where it is on — one set of migrations for both.

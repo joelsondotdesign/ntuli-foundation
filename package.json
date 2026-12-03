@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "payload migrate && next build",
+    "vercel-build": "payload run scripts/check-migrations.ts && payload migrate && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test 'src/**/*.test.mjs'",
@@ -26,6 +26,7 @@
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/storage-vercel-blob": "3.94.2",
     "@tailwindcss/postcss": "^4.3.5",
+    "@vercel/blob": "2.3.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "graphql": "^16.14.2",

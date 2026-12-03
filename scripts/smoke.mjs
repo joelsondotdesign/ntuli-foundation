@@ -76,6 +76,9 @@ try {
   if (robots.status !== 200) fail(`/robots.txt returned ${robots.status}`);
   else if (!robotsBody.includes("Sitemap: https://www.ntulifoundation.org/sitemap.xml")) fail("/robots.txt does not point to the sitemap");
   else if (!robotsBody.includes("Disallow: /admin")) fail("/robots.txt does not disallow /admin");
+  // Share and JSON-LD images live under /api/media/file/; `Disallow: /api`
+  // alone would stop Google, X and LinkedIn fetching them.
+  else if (!robotsBody.includes("Allow: /api/media/file/")) fail("/robots.txt does not allow /api/media/file/ (share images)");
   else pass("/robots.txt");
 
   for (const asset of ["/assets/css/main.css", "/assets/img/logo.png", "/assets/img/logo-light.png"]) {

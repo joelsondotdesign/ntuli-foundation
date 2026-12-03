@@ -48,16 +48,20 @@ export function sitemapEntries(
  * crawled. On Vercel that means a production deployment whose SITE_URL is the
  * real origin; previews, and the pre-cutover *.vercel.app production deploy,
  * are closed to everyone.
+ *
+ * The open case blocks /admin, /api and /preview, but allows /api/media/file/
+ * back in (the longer rule wins), because that is where share images and
+ * JSON-LD images are served from when media is stored locally.
  */
 export function robotsRules(
   vercelEnv: string | undefined,
   siteUrl: string | undefined,
   origin: string,
-): { rules: { userAgent: string; allow?: string; disallow?: string | string[] }; sitemap?: string } {
+): { rules: { userAgent: string; allow?: string | string[]; disallow?: string | string[] }; sitemap?: string } {
   const closed = { rules: { userAgent: "*", disallow: "/" } };
   if (vercelEnv && (vercelEnv !== "production" || (siteUrl ?? "").replace(/\/+$/, "") !== origin)) return closed;
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] },
+    rules: { userAgent: "*", allow: ["/", "/api/media/file/"], disallow: ["/admin", "/api", "/preview"] },
     sitemap: `${origin}/sitemap.xml`,
   };
 }

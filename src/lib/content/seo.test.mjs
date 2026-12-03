@@ -59,7 +59,7 @@ test("robotsRules: production is closed until SITE_URL is the real site", () => 
 });
 
 test("robotsRules: production with the real SITE_URL, or a local run, is crawlable with the sitemap", () => {
-  const open = { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` };
+  const open = { rules: { userAgent: "*", allow: ["/", "/api/media/file/"], disallow: ["/admin", "/api", "/preview"] }, sitemap: `${o}/sitemap.xml` };
   assert.deepEqual(robotsRules("production", o, o), open);
   assert.deepEqual(robotsRules("production", `${o}/`, o), open);
   assert.deepEqual(robotsRules(undefined, undefined, o), open);
